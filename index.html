@@ -6,7 +6,7 @@
 <title>Rajahmundry — Mini Town</title>
 <style>
   :root { --ink: #23292b; --paper: #f6f1e6; --muted: #7b7466; --accent: #d9822b;
-    --c-cultural: #d9822b; --c-heritage: #9a6b4f; --c-transport: #3b82c4; --c-food: #d6336c; --c-nature: #4f9a4a; --c-village: #b5523b; }
+    --c-cultural: #d9822b; --c-heritage: #9a6b4f; --c-transport: #3b82c4; --c-food: #d6336c; --c-nature: #4f9a4a; --c-village: #b5523b; --c-shopping: #7b2cbf; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #ece6d8; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
   canvas { display: block; }
@@ -139,7 +139,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- the landmarks: what each place is, for visitors ----------
-const CATS = { CULTURAL: '--c-cultural', HERITAGE: '--c-heritage', TRANSPORT: '--c-transport', FOOD: '--c-food', NATURE: '--c-nature', VILLAGE: '--c-village' };
+const CATS = { CULTURAL: '--c-cultural', HERITAGE: '--c-heritage', TRANSPORT: '--c-transport', FOOD: '--c-food', NATURE: '--c-nature', VILLAGE: '--c-village', SHOPPING: '--c-shopping' };
 const LANDMARKS = [
   { slug: 'pushkar-ghat', name: 'Pushkar Ghat', te: 'పుష్కర ఘాట్', cat: 'CULTURAL', tagline: 'Where the river festival begins',
     intro: 'The main bathing ghat on the Godavari, built for the Pushkaralu: the river festival held once every twelve years.',
@@ -200,6 +200,12 @@ const LANDMARKS = [
     place: 'Jail Road · by the Central Jail',
     timeline: [['Tapeswaram', 'The business began in Tapeswaram, a delta village known for its khaja.'], ['Today', 'It has several shops in Rajahmundry, including one on Jail Road by the Central Jail.']],
     why: 'Khaja is the sweet visitors carry home from the Godavari districts.', facts: [], getting: 'Opposite the Central Jail.' },
+  { slug: 'mg-road', name: 'MG Road, Danavaipeta', te: 'ఎం.జి. రోడ్, దానవాయిపేట', cat: 'SHOPPING', tagline: 'The town\'s high street for branded shopping',
+    intro: 'MG Road in Danavaipeta, one of Rajahmundry\'s posh neighbourhoods, is the town\'s upmarket shopping street: branded showrooms, silk saree and jewellery houses, a mall and cafés, often called Rajahmundry\'s own answer to MG Road in Bengaluru.',
+    place: 'Danavaipeta · town centre', timeline: [],
+    why: 'It is where the town shops and strolls, busiest in the evenings and in the weeks before festivals and weddings.',
+    facts: ['Come after sunset, when the showroom signs and the lights strung over the road come on (switch to night mode on the map).', 'Silk sarees and gold jewellery for weddings are among the big draws.'],
+    getting: 'In the heart of town, a short auto ride from the RTC Complex.' },
   { slug: 'railway-station', name: 'Rajahmundry Railway Station', te: 'రాజమండ్రి రైల్వే స్టేషన్', cat: 'TRANSPORT', tagline: 'On the Howrah–Chennai main line',
     intro: 'The main railway station, between Vijayawada and Visakhapatnam on the Howrah–Chennai line. Most long-distance trains stop here.',
     place: 'Town centre', timeline: [], why: 'For most visitors arriving by train, this is the first view of the town.',
@@ -778,6 +784,54 @@ place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 
   sign(['SURUCHI FOODS', 'సురుచి · తాపేశ్వరం కాజా'], MAROON, '#ffd98a', 8, 2.2, sx - 2.95, 5.6, sz, -Math.PI / 2);
   nightLight(sx - 4, 8, sz, '#ffbe6b', 30, 30);
   place('suruchi-foods', [sx, 18, sz], [[sx - 34, 26, sz + 22], [sx, 4, sz]]);
+}
+// MG Road, Danavaipeta: showrooms with bright boards on both sides of the street at z 100, a mall, a planted median,
+// shoppers on the pavements, a gateway arch at the east end and strings of lights over the road at night
+{
+  const k = new Kit(), Z = 100, xa = 64, xb = 136;
+  reserveRect(xa, 80, xb, 96); reserveRect(xa, 104, xb, 120);
+  for (const z of [Z - 5.2, Z + 5.2]) k.box(xb - xa, 0.35, 2.4, '#d9d2c4', (xa + xb) / 2, 0.18, z);     // pavements
+  k.box(xb - xa - 6, 0.5, 1.2, '#cfc8b8', (xa + xb) / 2, 0.25, Z);                                       // planted median
+  for (let x = xa + 5; x < xb - 3; x += 4) k.box(0.9, 0.9, 0.8, pick(['#4f9a4a', '#5aa64a', '#e63946', '#f2c14e']), x, 0.8, Z);
+  const SHOPS = [['SILK SAREES', 'పట్టు చీరలు', '#8c1d18', '#ffd98a'], ['GOLD JEWELLERS', 'బంగారు నగలు', '#5b2d1a', '#f2c14e'], ['MOBILES', 'మొబైల్స్', '#1d4f91', '#ffffff'],
+    ['FOOTWEAR', 'పాదరక్షలు', '#222222', '#ff8c1a'], ['ELECTRONICS', 'ఎలక్ట్రానిక్స్', '#0b6e4f', '#ffffff'], ['MENS WEAR', 'మెన్స్ వేర్', '#2c3e50', '#ffffff'],
+    ['KIDS WEAR', 'కిడ్స్ వేర్', '#ff5d8f', '#ffffff'], ['CAFE', 'కాఫీ · స్నాక్స్', '#6b3f2a', '#ffe2a8'], ['WATCHES', 'వాచీలు', '#111111', '#e0c068'], ['BRIDAL', 'పెళ్లి చీరలు', '#a3195b', '#ffffff']];
+  let si = 0;
+  const shop = (x, w, h, side) => {                       // side -1: north row facing the road (+z); +1: south row facing -z
+    const [t1, t2, bg, fg] = SHOPS[si++ % SHOPS.length], d = 9, cz = Z + side * (8 + d / 2), face = cz - side * d / 2;
+    k.box(w, h, d, pick(['#f4f1ea', '#e9eef2', '#f3ead3', '#eae4f2']), x, h / 2, cz);
+    k.box(w - 0.6, 3.4, 0.2, '#9fd3e0', x, 1.9, face - side * 0.06);                 // glass shop front
+    k.box(w + 0.4, 0.4, 1.6, bg, x, 4.0, face - side * 0.7);                           // awning
+    for (let y = 6.5; y < h - 1; y += 3) k.box(w - 1, 1.6, 0.15, '#bfdbe6', x, y, face - side * 0.05);   // upper windows
+    sign([t1, t2], bg, fg, w - 0.6, 1.8, x, 5.2, face - side * 0.12, side < 0 ? 0 : Math.PI);
+    if (side > 0) {                                        // the south row also carries a rooftop hoarding facing away from the road
+      for (const o of [-w / 3, w / 3]) k.box(0.25, 2.6, 0.25, '#5d6166', x + o, h + 1.3, cz + 2);
+      sign([t1, t2], bg, fg, w - 1, 2.4, x, h + 2.6, cz + 2.15, 0);
+    }
+  };
+  for (const [x, w, h] of [[69, 8, 9], [78, 8, 12], [107, 9, 10], [117, 8, 8], [127, 10, 12]]) shop(x, w, h, -1);
+  for (const [x, w, h] of [[69, 8, 6], [79, 9, 7], [89, 8, 6], [99, 9, 7], [109, 8, 6], [119, 9, 7], [129, 8, 6]]) shop(x, w, h, 1);
+  // the mall in the middle of the north row
+  const mx = 92.5, mz = Z - 8 - 6;
+  k.box(18, 15, 12, '#dfe7ec', mx, 7.5, mz); for (let y = 2; y < 15; y += 3.2) k.box(17.4, 2.2, 0.2, '#8fc3d6', mx, y, mz + 6.05);
+  k.box(18.6, 0.6, 12.6, '#7b2cbf', mx, 15.3, mz); k.box(8, 1, 3, '#f4f1ea', mx, 1.6, mz + 7.2);
+  sign(['SHOPPING MALL', 'షాపింగ్ మాల్'], '#7b2cbf', '#ffffff', 12, 2.4, mx, 13, mz + 6.2, 0);
+  // the gateway arch at the east end
+  const gx = xb - 1;
+  for (const o of [-6, 6]) k.box(1.4, 10, 1.4, '#c9a77a', gx, 5, Z + o);
+  k.box(1.6, 1.2, 13.4, '#9a6b4f', gx, 10.4, Z);
+  people(k, 85, Z - 5.2, 14, 40); people(k, 115, Z - 5.2, 12, 40); people(k, 85, Z + 5.2, 12, 40); people(k, 115, Z + 5.2, 12, 40);
+  for (let x = xa + 4; x < xb - 4; x += 3) k.box(0.5, 0.7, 1.6, pick(['#c0392b', '#111111', '#2b6cb0', '#7f8c8d']), x, 0.7, Z + 3.4 + (rand() - 0.5) * 0.4);   // parked two-wheelers
+  k.build();
+  sign(['M.G. ROAD', 'ఎం.జి. రోడ్ · దానవాయిపేట'], '#7b2cbf', '#ffffff', 12, 2.4, gx + 0.85, 10.4, Z, Math.PI / 2);
+  sign(['M.G. ROAD', 'ఎం.జి. రోడ్ · దానవాయిపేట'], '#7b2cbf', '#ffffff', 12, 2.4, gx - 0.85, 10.4, Z, -Math.PI / 2);
+  // strings of lights zigzagging across the road
+  const pts = [];
+  for (let x = xa + 4; x < xb - 4; x += 8) for (let t = 0; t <= 1; t += 0.08) pts.push(new THREE.Vector3(x + t * 4, 7.5 - Math.sin(Math.PI * t) * 1.4, Z - 6 + 12 * t));
+  const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), glowMat('#ffd27a', 1.8)); scene.add(glow);
+  NIGHT.hooks.push(lit => { glow.material.opacity = lit; });
+  for (const x of [76, 100, 124]) nightLight(x, 6, Z, '#ffe2b0', 40, 40);
+  place('mg-road', [100, 22, Z], [[156, 24, Z + 16], [92, 5, Z - 3]]);
 }
 // 08 Railway station, on the line from the bridges
 {
