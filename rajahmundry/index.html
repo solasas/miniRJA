@@ -6,7 +6,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
-<title>Rajahmundry — Mini Town</title>
+<title>Rajahmundry — Mini Cities</title>
 <style>
   :root { --ink: #23292b; --paper: #f6f1e6; --muted: #7b7466; --accent: #d9822b;
     --c-cultural: #d9822b; --c-heritage: #9a6b4f; --c-transport: #3b82c4; --c-food: #d6336c; --c-nature: #4f9a4a; --c-village: #b5523b; --c-shopping: #7b2cbf; }
@@ -1372,7 +1372,7 @@ function openPage(l) {
   flyTo(l.view.pos.clone(), l.view.target.clone());
   document.title = `${l.name} — Rajahmundry`;
 }
-function closePage() { current = null; page.classList.remove('on'); document.body.classList.remove('paged'); document.title = 'Rajahmundry — Mini Town'; }
+function closePage() { current = null; page.classList.remove('on'); document.body.classList.remove('paged'); document.title = 'Rajahmundry — Mini Cities'; }
 function route() {
   const m = location.hash.match(/^#\/landmark\/(.+)$/), l = m && LM[m[1]];
   if (l) openPage(l); else { if (current) flyTo(HOME.pos.clone(), HOME.target.clone()); closePage(); }
