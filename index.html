@@ -237,8 +237,8 @@ const LANDMARKS = [
     intro: 'A forest village high in the Eastern Ghats, known for its waterfalls, cool air, coffee and pepper gardens, forest eco-stays and tribal culture.',
     place: 'Eastern Ghats · north-east of Rajahmundry', timeline: [],
     why: 'The nearest real hill escape from the Godavari plains: thick forest, streams and waterfalls, and nights under the trees.',
-    facts: ['Bamboo chicken (bongu chicken), chicken cooked inside a bamboo stem over an open fire, is the local speciality. On the map, look for the stall with the smoking fire by the eco-stay huts.', 'Waterfalls around it include Jalatarangini and Amruthadhara.', 'The forest department runs eco-tourism stays and nature trails here.', 'In real life it is a drive of a few hours into the hills; here it sits in the hills at the top of the map.'],
-    getting: 'By road from Rajahmundry through Rampachodavaram.' },
+    facts: ['Bamboo chicken (bongu chicken), chicken cooked inside a bamboo stem over an open fire, is the local speciality. On the map, look for the stall with the smoking fire by the eco-stay huts.', 'Waterfalls around it include Jalatarangini and Amruthadhara.', 'The forest department runs eco-tourism stays and nature trails here.', 'The last stretch is a ghat road of hairpin bends climbing through thick forest; on the map it winds up from the north end of town.', 'In real life it is a drive of a few hours into the hills; here it sits in the hills at the top of the map.'],
+    getting: 'By road from Rajahmundry through Rampachodavaram, then up the winding ghat road through the forest.' },
   { slug: 'kadiyam-nurseries', name: 'Kadiyam Nurseries', te: 'కడియం నర్సరీలు', cat: 'NATURE', tagline: 'A town of plants',
     intro: 'Some 600–800 plant nurseries on about 3,000 acres across six villages, sending saplings, flowers and ornamental plants across India and abroad.',
     place: 'Kadiyam · south of the town', timeline: [],
@@ -460,6 +460,11 @@ chain(['r150', '-20,165', '60,165', '140,165', 'E1']);
 edge('K1', '-20,-5', 9);                        // the Road-cum-Rail Bridge: the road runs on its upper deck,
 EDGES.at(-1).hfn = x => 9 * Math.min(clamp((x + 250) / 26), clamp((-40 - x) / 44));   // level over the river, then down to the street
 edge('r150', 'K2', 3.2);                      // over the barrage
+// the ghat road to Maredumilli: hairpin bends climbing from the north street up into the hills
+const GHAT = [['G1', 62, -171], ['G2', 100, -176], ['G3', 70, -184], ['G4', 106, -190], ['G5', 102, -201]];
+for (const [id, x, z] of GHAT) { nd(id, x, z); NODES.get(id).y = hillH(x, z) + 0.45; }
+chain(['60,-160', ...GHAT.map(g => g[0])]);
+for (const e of EDGES.slice(-GHAT.length)) Object.assign(e, { hfn: (x, z) => hillH(x, z) + 0.45, w: 5, ghat: true });
 edge('K1', 'K2'); chain(['140,165', 'S1', 'S2', 'E1']); chain(['-20,165', 'C1', 'C2', 'A1']);
 // height along each edge: lifted onto a deck where it crosses water, with ramps
 for (const e of EDGES) {
@@ -468,7 +473,7 @@ for (const e of EDGES) {
   const ramp = Math.ceil(e.deck * e.rk / (L / n)), h = new Array(n + 1).fill(0);
   wet.forEach((w, i) => { if (!w) return; for (let k = Math.max(0, i - ramp); k <= Math.min(n, i + ramp); k++) h[k] = Math.max(h[k], e.deck * (1 - Math.abs(k - i) / (ramp + 1))); });
   h[0] = h[n] = 0;
-  if (e.hfn) for (let i = 0; i <= n; i++) h[i] = e.hfn(e.a.x + (e.b.x - e.a.x) * i / n);
+  if (e.hfn) for (let i = 0; i <= n; i++) h[i] = e.hfn(e.a.x + (e.b.x - e.a.x) * i / n, e.a.z + (e.b.z - e.a.z) * i / n);
   Object.assign(e, { L, n, h, wet });
   e.a.edges.push(e); e.b.edges.push(e);
 }
@@ -482,19 +487,23 @@ const lamps = [];
     for (let i = 0; i < e.n; i++) {
       const s0 = e.L * i / e.n, s1 = e.L * (i + 1) / e.n, h0 = e.h[i], h1 = e.h[i + 1];
       const ax = e.a.x + dx * s0, az = e.a.z + dz * s0, bx = e.a.x + dx * s1, bz = e.a.z + dz * s1;
-      const up = h0 > 0.3 || h1 > 0.3;
-      k.strip(ax, 0.14 + h0, az, bx, 0.14 + h1, bz, 8, up ? 0.9 : 0.25, '#62676c');
-      if (up) for (const o of [-4.2, 4.2]) k.strip(ax - dz * o, 1 + h0, az + dx * o, bx - dz * o, 1 + h1, bz + dx * o, 0.3, 0.9, '#d9d4c7');
+      const up = h0 > 0.3 || h1 > 0.3, W = e.w || 8, ghat = e.ghat;
+      k.strip(ax, 0.14 + h0, az, bx, 0.14 + h1, bz, W, ghat ? 1.4 : up ? 0.9 : 0.25, '#62676c');
+      if (up) for (const o of [-W / 2 - 0.2, W / 2 + 0.2]) k.strip(ax - dz * o, (ghat ? 0.9 : 1) + h0, az + dx * o, bx - dz * o, (ghat ? 0.9 : 1) + h1, bz + dx * o, 0.3, ghat ? 0.5 : 0.9, ghat && i % 2 ? '#f2c200' : '#d9d4c7');
     }
     for (let s = 6; s < e.L - 6; s += 8) k.strip(e.a.x + dx * s, heightOn(e, s) + 0.3, e.a.z + dz * s, e.a.x + dx * (s + 3.5), heightOn(e, s + 3.5) + 0.3, e.a.z + dz * (s + 3.5), 0.45, 0.05, '#f4f1e6');
-    for (let s = 10; s < e.L - 6; s += 26) {                 // street lamps
+    if (!e.ghat) for (let s = 10; s < e.L - 6; s += 26) {    // street lamps
       const x = e.a.x + dx * s - dz * 5.4, z = e.a.z + dz * s + dx * 5.4, h = heightOn(e, s);
       if (isWater(x, z)) continue;
       k.cyl(0.18, 0.22, 5, '#5d6166', x, h + 2.5, z, 6); lamps.push(new THREE.Vector3(x, h + 5.2, z));
     }
     if (e.deck < 7) for (let i = 0; i <= e.n; i += 4) if (e.wet[i] && e.h[i] > 1) { const s = e.L * i / e.n; k.box(1.6, e.h[i], 5, '#b4b1a9', e.a.x + dx * s, e.h[i] / 2, e.a.z + dz * s, Math.atan2(-dz, dx)); }
   }
-  for (const n of NODES.values()) k.box(9, 0.27, 9, '#62676c', n.x, 0.15, n.z);
+  for (const n of NODES.values()) n.y ? k.cyl(3.6, 3.6, 1.4, '#62676c', n.x, n.y - 0.4, n.z, 16) : k.box(9, 0.27, 9, '#62676c', n.x, 0.15, n.z);
+  // clear the forest off the ghat road, and put up a sign at its foot
+  const ghatEdges = EDGES.filter(e => e.ghat).map(e => [[e.a.x, e.a.z], [e.b.x, e.b.z]]);
+  for (let i = trees.length - 1; i >= 0; i--) if (ghatEdges.some(P => distToPoly(trees[i].x, trees[i].z, P) < 5.5)) trees.splice(i, 1);
+  for (const o of [-1.6, 1.6]) k.box(0.2, 3, 0.2, '#5b3a22', 54 + o, 1.5, -166);
   k.build();
 }
 
@@ -597,6 +606,8 @@ const nearRail2 = (x, z) => distToPoly(x, z, rail2Poly);
   }
   k.build();
 }
+
+sign(['GHAT ROAD', 'మారేడుమిల్లి ఘాట్ రోడ్'], '#f2c200', '#1f2a2e', 4.6, 1.6, 54, 2.6, -165.9, 0);
 
 // ---------- landmarks ----------
 const reserved = [];
@@ -1084,7 +1095,7 @@ function updateVehicles(dt) {
       c.e.cars.splice(c.e.cars.indexOf(c), 1);
       c.e = ne; c.dir = ne.a === node ? 1 : -1; c.s = c.dir > 0 ? 0 : ne.L; ne.cars.push(c);
     }
-    const e = c.e, dx = (e.b.x - e.a.x) / e.L, dz = (e.b.z - e.a.z) / e.L, side = -2.1 * c.dir;     // keep left
+    const e = c.e, dx = (e.b.x - e.a.x) / e.L, dz = (e.b.z - e.a.z) / e.L, side = -(e.w || 8) * 0.26 * c.dir;     // keep left
     c.mesh.position.set(e.a.x + dx * c.s + dz * side, heightOn(e, c.s) + 0.25, e.a.z + dz * c.s - dx * side);
     c.mesh.rotation.y = Math.atan2(-dz * c.dir, dx * c.dir);
   }
