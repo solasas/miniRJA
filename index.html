@@ -227,6 +227,12 @@ const LANDMARKS = [
     timeline: [['1847–1852', 'Sir Arthur Cotton builds the first anicut (dam) across the Godavari here.'], ['Early 1980s', 'A new barrage replaces the old anicut and is named after Cotton.']],
     why: 'Its canals turned the delta downstream into one of India\'s richest rice and coconut belts, and Cotton is still remembered across the Godavari districts.',
     facts: ['Below the barrage the river splits into the Gautami and Vasishta branches, with Konaseema between them.', 'When the gates are opened in the monsoon, white water thunders through, and crowds come to watch from the road on top.', 'The Sir Arthur Cotton Museum at Dowleswaram tells the story of the anicut and the man who built it.'], getting: 'A short drive south along the river.' },
+  { slug: 'cotton-museum', name: 'Sir Arthur Cotton Museum', te: 'సర్ ఆర్థర్ కాటన్ మ్యూజియం', cat: 'HERITAGE', tagline: 'The story of the man who tamed the Godavari',
+    intro: 'A museum beside the Dowleswaram barrage telling the story of Sir Arthur Cotton and the anicut he built across the Godavari, with models, old photographs and the tools of the work.',
+    place: 'Dowleswaram · beside the barrage', timeline: [],
+    why: 'In the Godavari districts Cotton is remembered almost as a local hero: his anicut turned a famine-hit delta into rich farmland, and the museum shows how it was done.',
+    facts: ['Look for the working models of the anicut and the barrage, which show how the gates control the river.', 'Sir Arthur Cotton\'s statue stands nearby at the town end of the barrage.', 'Combine it with a walk along the barrage road, especially in the monsoon when the gates are open.'],
+    getting: 'At Dowleswaram, a short drive south of the town along the river.' },
   { slug: 'papikondalu', name: 'Papikondalu', te: 'పాపికొండలు', cat: 'NATURE', tagline: 'The Godavari\'s gorge in the hills',
     intro: 'Upriver, the Godavari squeezes through the Eastern Ghats in a deep, forested gorge. Tourist launches run up through the hills and back in a day.',
     place: 'Upriver · the Eastern Ghats', timeline: [],
@@ -897,6 +903,31 @@ const barrage = { foam: [], mesh: null };
   const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(gl), glowMat('#ffe2a8', 3.2)); scene.add(glow);
   NIGHT.hooks.push(lit => { glow.material.opacity = lit; });
   place('dowleswaram-barrage', [(x0 + x1) / 2, 22, GZ], [[(x0 + x1) / 2 + 55, 40, BZ + 60], [(x0 + x1) / 2 - 5, 4, BZ - 4]]);
+}
+// the Sir Arthur Cotton Museum: a colonial-style hall in a garden beside the barrage, with an anicut model on the lawn
+{
+  const k = new Kit(), cx = -62, cz = 182;
+  reserveRect(cx - 18, cz - 14, cx + 16, cz + 14);
+  k.box(32, 0.3, 26, '#b9d48a', cx, 0.15, cz);                                         // the garden lawn
+  k.box(20, 0.8, 13, '#e6dcc4', cx - 2, 0.4, cz);                                      // plinth
+  k.box(18, 6, 11, '#f4ead2', cx - 2, 3.8, cz); k.box(19, 0.6, 12, '#c9b48a', cx - 2, 7.1, cz);
+  k.cone(11.2, 3.4, '#b5523b', cx - 2, 9.1, cz, 4, Math.PI / 4);                       // tiled roof
+  k.box(3.5, 6, 9, '#f4ead2', cx + 8.6, 3.8, cz); k.box(4, 0.6, 9.6, '#c9b48a', cx + 8.7, 7.1, cz);   // portico on the east front
+  k.cone(5.4, 2.4, '#b5523b', cx + 8.7, 8.6, cz, 4, Math.PI / 4);
+  for (const dz of [-3.6, -1.2, 1.2, 3.6]) k.cyl(0.35, 0.4, 5.6, '#fffaf0', cx + 10.4, 3.6, cz + dz, 10);
+  for (const dz of [-4.4, 4.4]) for (const dx of [-8, -3, 2]) k.box(1.4, 2.4, 0.2, '#8fb5c4', cx + dx, 4, cz + dz * 1.26);   // windows
+  k.box(1.6, 3, 2.4, '#7a4b2a', cx + 6.95, 2.3, cz);                                   // door
+  for (let i = 0; i < 3; i++) k.box(1, 0.25, 8, '#e6dcc4', cx + 11.2 + i, 0.55 - i * 0.18, cz);   // steps
+  k.strip(cx + 13, 0.2, cz, cx + 30, 0.2, cz - 22, 2.4, 0.12, '#d9cfba');             // footpath from the road
+  // a model of the anicut on the lawn: a little weir with water spilling over it
+  const mx = cx + 4, mz = cz + 10;
+  k.box(9, 0.3, 4, '#6fb5c8', mx, 0.45, mz - 1); k.box(9, 0.8, 0.7, '#c9c2b2', mx, 0.65, mz + 0.8); k.box(9, 0.25, 2, '#e6f6f4', mx, 0.45, mz + 2);
+  for (const [x, z] of [[cx - 12, cz - 9], [cx - 14, cz + 8], [cx + 12, cz + 9], [cx - 6, cz + 11], [cx + 13, cz - 10]]) trees.push({ x, z, s: 1.1, y: 0, c: '#4f8a3e' });
+  people(k, cx + 13, cz + 1, 6, 6);
+  k.build();
+  sign(['SIR ARTHUR COTTON MUSEUM', 'సర్ ఆర్థర్ కాటన్ మ్యూజియం'], '#f4ead2', '#5b2d1a', 8.6, 1.5, cx + 10.95, 6.45, cz, Math.PI / 2);
+  nightLight(cx + 12, 6, cz, '#ffd9a0', 26, 30);
+  place('cotton-museum', [cx, 20, cz], [[cx + 46, 34, cz + 34], [cx, 3, cz]]);
 }
 function updateBarrage(t) {
   barrage.foam.forEach((f, i) => {
