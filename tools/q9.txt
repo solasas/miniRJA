@@ -1,0 +1,7 @@
+[out:json][timeout:60];
+(
+  node["place"~"town|village|hamlet|suburb|island"](16.80,81.705,16.95,81.85);
+  nwr["name"~"Pootharekulu|Putharekulu|Pichuka|Bobbarlanka|Atreyapuram|Vadapalli|Venkateswara|lock|Lock|Aqueduct|Ralli|Maddur|Vijjeswaram",i](16.80,81.705,16.95,81.85);
+  way["place"="island"](16.80,81.705,16.95,81.85);
+);
+out center tags;

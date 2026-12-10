@@ -1,0 +1,7 @@
+[out:json][timeout:90];
+(
+  nwr["name"~"Pochamma|Perantalapalli|Perantalapalle|Papikond|Papi Kond|Polavaram|Pattiseema|Devipatnam|Kolluru|Pochavaram|Ramakrishna|Purushottapatnam|Purushothapatnam|Singanapalli",i](17.0,81.2,17.8,81.85);
+  node["place"~"town|village"]["name"~"Devipatnam|Polavaram|Perantalapalli|Kolluru|Pochavaram|Gonduru|Purushothapatnam|Pattiseema|Tallapudi|Kovvur",i](17.0,81.2,17.8,81.85);
+  node["natural"="peak"](17.2,81.2,17.7,81.7);
+);
+out center tags;

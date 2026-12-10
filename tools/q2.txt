@@ -1,0 +1,7 @@
+[out:json][timeout:90];
+(
+  nwr["amenity"="place_of_worship"](16.97,81.74,17.04,81.81);
+  nwr["name"~"Koti|Kota|Kotha|rose|Rose|ISKCON|Iskcon|Krishna|Markande|Kambala|Ghat|ghat|Clock|Gokavaram|Kumari|Jampet|Innespeta|Danavaipeta|Aryapuram|Tilak|Morampudi|Devichowk|Devi Chowk|Pushkar",i](16.97,81.74,17.04,81.81);
+  nwr["place"](16.95,81.72,17.06,81.85);
+);
+out center tags;

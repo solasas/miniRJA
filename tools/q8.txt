@@ -1,0 +1,9 @@
+[out:json][timeout:120];
+(
+  relation["natural"="water"](16.80,81.705,16.94,81.85);
+  way["natural"="water"](16.80,81.705,16.94,81.85);
+  way["waterway"="riverbank"](16.80,81.705,16.94,81.85);
+  way["waterway"~"canal|river"](16.80,81.705,16.94,81.85);
+  way["highway"~"^(trunk|primary|secondary|tertiary)$"](16.80,81.705,16.94,81.85);
+);
+out body geom;

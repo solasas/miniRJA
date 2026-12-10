@@ -1,0 +1,10 @@
+[out:json][timeout:120];
+(
+  way["highway"~"^(trunk|primary|secondary|tertiary)$"](16.975,81.735,17.035,81.805);
+  way["railway"~"^(rail|disused|abandoned)$"](16.975,81.73,17.035,81.80);
+  way["bridge"](16.99,81.73,17.015,81.775);
+  way["aeroway"~"runway|terminal"](17.09,81.80,17.12,81.84);
+  way["leisure"="park"]["name"~"Kambala"](17.0,81.77,17.02,81.79);
+  way["natural"="water"](17.008,81.775,17.018,81.785);
+);
+out body geom;
