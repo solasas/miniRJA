@@ -146,7 +146,7 @@ const CATS = { CULTURAL: '--c-cultural', HERITAGE: '--c-heritage', TRANSPORT: '-
 const LANDMARKS = [
   { slug: 'pushkar-ghat', name: 'Pushkar Ghat', te: 'పుష్కర ఘాట్', cat: 'CULTURAL', tagline: 'Where the river festival begins',
     intro: 'The main bathing ghat on the Godavari, built for the Pushkaralu: the river festival held once every twelve years.',
-    place: 'Riverfront · below Kotagummam · east bank of the Godavari',
+    place: 'East bank of the Godavari · between the Arch Bridge and Havelock Bridge · below Kotagummam',
     timeline: [['Every 12 years', 'The Godavari Pushkaralu begins when Jupiter enters Simha (Leo), and pilgrims come to bathe in the river for twelve days.'],
       ['2015', 'The last Pushkaralu, celebrated as a Maha Pushkaralu, brought pilgrims in their millions to the town\'s ghats.'],
       ['2027', 'The next Godavari Pushkaralu is due.']],
@@ -155,7 +155,7 @@ const LANDMARKS = [
     getting: 'About 13 km by road from the airport.' },
   { slug: 'godavari-arch-bridge', name: 'Godavari Arch Bridge', te: 'గోదావరి ఆర్చ్ వంతెన', cat: 'HERITAGE', tagline: 'Bowstring arches that light up the river at night',
     intro: 'The newest of Rajahmundry\'s three Godavari bridges: a railway bridge of bowstring-arch spans carrying the Howrah–Chennai main line. After dark its arches are lit up in colour and shine on the water.',
-    place: 'Across the Godavari · between Havelock Bridge and the Road-cum-Rail Bridge',
+    place: 'Across the Godavari · just upstream of Pushkar Ghat and Havelock Bridge',
     timeline: [['1900', 'Havelock Bridge opens, the first railway bridge across the Godavari here.'],
       ['1997', 'The Godavari Arch Bridge opens and takes over the main line; Havelock Bridge is retired.'],
       ['Today', 'Lit up at night, the arches are one of the best-known sights of the riverfront.']],
@@ -164,7 +164,7 @@ const LANDMARKS = [
     getting: 'Best seen from Pushkar Ghat, especially after sunset, or from a boat on the river.' },
   { slug: 'road-cum-rail-bridge', name: 'Road-cum-Rail Bridge', te: 'రోడ్ కమ్ రైల్ వంతెన', cat: 'HERITAGE', tagline: 'Trains below, traffic on top',
     intro: 'A double-decker steel truss bridge across the Godavari: trains run on the lower deck and road traffic on the upper deck, joining Rajahmundry with Kovvur.',
-    place: 'Across the Godavari · Rajahmundry to Kovvur',
+    place: 'Across the Godavari · downstream of Havelock Bridge · Rajahmundry to Kovvur',
     timeline: [['1974', 'The bridge opens, with a road deck above the railway. It is about 4 km long.']],
     why: 'For decades it has been the main road link between the two Godavari districts, and it still carries trains and traffic at the same time.',
     facts: ['It is one of the longest road-cum-rail bridges in Asia.', 'On the map a train crosses on the lower deck while cars and buses drive over the top.'],
@@ -317,7 +317,7 @@ const H = 260;                                    // the tile runs -260..260 in 
 const gorgeC = z => -170 + 8 * Math.sin((z + 262) / 22);
 function westB(z) { const g = gorgeC(z) - 24, t = -215 + 4 * Math.sin(z / 40); return g + (t - g) * smooth(-185, -150, z); }
 function eastB(z) { const g = gorgeC(z) + 24, t = -100 + 3 * Math.sin(z / 33 + 1); return g + (t - g) * smooth(-185, -150, z); }
-const ISLAND = { x: -160, z: 25, rx: 14, rz: 48 };
+const ISLAND = { x: -160, z: 62, rx: 14, rz: 40 };
 const BRANCHES = [
   { name: 'Gautami', hw: 18, p: [[-120, 152], [-108, 180], [-88, 215], [-70, 263]] },
   { name: 'Vasishta', hw: 16, p: [[-195, 152], [-200, 185], [-212, 222], [-222, 263]] },
@@ -418,19 +418,20 @@ const NODES = new Map();
 const nd = (id, x, z) => { NODES.set(id, { id, x, z, edges: [] }); return id; };
 const X = [-20, 60, 140], Z = [-160, -125, -40, 30, 100, 165];
 for (const x of X) for (const z of Z) nd(`${x},${z}`, x, z);
-nd('-20,-95', -20, -95);
+nd('-20,-95', -20, -95); nd('-20,-5', -20, -5);
 for (const z of [-95, -40, 30, 100, 150]) nd(`r${z}`, -88, z);
-nd('K1', -252, -125); nd('K2', -252, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238);
+nd('K1', -252, -5); nd('K2', -252, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238);
 const EDGES = [];
 function edge(a, b, deck = 2.6, rk = 5) { EDGES.push({ a: NODES.get(a), b: NODES.get(b), deck, rk, cars: [] }); }
 const chain = (ids, deck) => { for (let i = 1; i < ids.length; i++) edge(ids[i - 1], ids[i], deck); };
-for (const x of X) chain((x === -20 ? [-160, -125, -95, -40, 30, 100, 165] : Z).map(z => `${x},${z}`));
+for (const x of X) chain((x === -20 ? [-160, -125, -95, -40, -5, 30, 100, 165] : Z).map(z => `${x},${z}`));
 for (const z of [-160, -125]) chain(X.map(x => `${x},${z}`));
 for (const z of [-40, 30, 100]) chain([`r${z}`, ...X.map(x => `${x},${z}`)]);
 edge('140,-40', 'T'); edge('r-95', '-20,-95');
 chain(['r-95', 'r-40', 'r30', 'r100', 'r150']);
 chain(['r150', '-20,165', '60,165', '140,165', 'E1']);
-edge('K1', '-20,-125', 9, 3.4);               // the Road-cum-Rail Bridge: the road runs on its upper deck
+edge('K1', '-20,-5', 9);                        // the Road-cum-Rail Bridge: the road runs on its upper deck,
+EDGES.at(-1).hfn = x => 9 * Math.min(clamp((x + 250) / 26), clamp((-40 - x) / 44));   // level over the river, then down to the street
 edge('r150', 'K2', 3.2);                      // over the barrage
 edge('K1', 'K2'); chain(['140,165', 'S1', 'S2', 'E1']); chain(['-20,165', 'C1', 'C2']);
 // height along each edge: lifted onto a deck where it crosses water, with ramps
@@ -440,6 +441,7 @@ for (const e of EDGES) {
   const ramp = Math.ceil(e.deck * e.rk / (L / n)), h = new Array(n + 1).fill(0);
   wet.forEach((w, i) => { if (!w) return; for (let k = Math.max(0, i - ramp); k <= Math.min(n, i + ramp); k++) h[k] = Math.max(h[k], e.deck * (1 - Math.abs(k - i) / (ramp + 1))); });
   h[0] = h[n] = 0;
+  if (e.hfn) for (let i = 0; i <= n; i++) h[i] = e.hfn(e.a.x + (e.b.x - e.a.x) * i / n);
   Object.assign(e, { L, n, h, wet });
   e.a.edges.push(e); e.b.edges.push(e);
 }
@@ -496,10 +498,10 @@ const railH = x => { const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); return 7 * Ma
   k.box(3.2, 7, 6, '#b8b2a5', w1, 3.5, RAIL_Z);
   for (let x = w0; x <= w1; x += 2.5) for (const o of [-3.6, 3.6]) { archLights.pts.push(new THREE.Vector3(x, 7.6, RAIL_Z + o)); archLights.kind.push(0); }
   // Havelock Bridge: the old stone piers, still standing in the river
-  const HZ = -100, v0 = westB(HZ), v1 = eastB(HZ);
+  const HZ = -32, v0 = westB(HZ), v1 = eastB(HZ);
   for (let x = v0 + 4; x < v1 - 2; x += 10) { k.box(2.8, 6.5, 5, '#b07a55', x, 3.25, HZ); k.box(3.4, 0.6, 5.6, '#9a6b4f', x, 6.7, HZ); }
   // the Road-cum-Rail Bridge: a steel truss with the road on top and rails below
-  const RZ = -125, r0 = westB(RZ), r1 = eastB(RZ);
+  const RZ = -5, r0 = westB(RZ), r1 = eastB(RZ);
   const TR = '#6f8796';
   k.strip(r0 - 2, 3.4, RZ, r1 + 2, 3.4, RZ, 9.6, 0.5, '#5f7480');                  // the lower (rail) deck
   for (let x = r0; x < r1 - 1; x += 12) {
@@ -535,8 +537,8 @@ function updateArchLights(t) {
 }
 
 // the second line: over the lower deck of the Road-cum-Rail Bridge, into its own platform at the station
-const rail2 = new THREE.CatmullRomCurve3([[-268, -152], [-246, -141], [-228, -129], [-214, -125], [-101, -125], [-84, -123], [-67, -113], [-51, -98], [-37, -90], [-20, -88], [56, -88]]
-  .map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+const rail2 = new THREE.CatmullRomCurve3([[-268, -36], [-248, -22], [-232, -11], [-222, -6], [-212, -5], [-101, -5], [-94, -7], [-86, -13], [-76, -16], [-60, -17],
+  [-49, -24], [-41, -40], [-34, -54], [-24, -61], [-10, -62], [56, -62]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 const rail2H = x => x < -150 ? 3.9 * smooth(-240, -215, x) : 3.9 * (1 - smooth(-101, -76, x));
 const RAIL2_L = rail2.getLength(), rail2Pts = rail2.getSpacedPoints(Math.ceil(RAIL2_L / 2));
 rail2Pts.forEach(p => { p.y = rail2H(p.x); });
@@ -605,8 +607,8 @@ function boatMesh(color = '#c0392b') {
   place('pushkar-ghat', [x0 - 8, 16, -53], [[x0 + 40, 40, -10], [x0 - 8, 2, -53]]);
 }
 // 02 the bridges
-place('godavari-arch-bridge', [(westB(-75) + eastB(-75)) / 2, 30, -75], [[-62, 42, -6], [-160, 8, -78]]);
-place('road-cum-rail-bridge', [(westB(-125) + eastB(-125)) / 2, 24, -125], [[-78, 34, -84], [-162, 5, -126]]);
+place('godavari-arch-bridge', [(westB(-75) + eastB(-75)) / 2, 30, -75], [[-72, 38, -18], [-165, 8, -80]]);
+place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 38], [-162, 5, -6]]);
 // 03 Kotilingala Ghat with the Kotilingeswara gopuram
 {
   const k = new Kit(), z0 = 108, z1 = 138, x0 = ghatSteps(k, z0, z1);
@@ -683,14 +685,14 @@ place('road-cum-rail-bridge', [(westB(-125) + eastB(-125)) / 2, 24, -125], [[-78
 {
   const k = new Kit(), cx = 20, bz = -98;
   reserveRect(-14, -121, 56, -84);
-  k.box(64, 1, 6, '#d9d1c1', cx, 0.5, RAIL_Z - 6.5);
+  k.box(64, 1, 6, '#d9d1c1', cx, 0.5, RAIL_Z - 6.5); k.box(64, 1, 4.6, '#d9d1c1', cx, 0.5, -68.5);
   for (let x = cx - 28; x <= cx + 28; x += 8) k.box(0.3, 4, 0.3, '#6d6d6d', x, 3, RAIL_Z - 6.5);
   k.box(60, 0.3, 7, '#b5473a', cx, 5.1, RAIL_Z - 6.5);
   k.box(36, 7, 10, '#efe3c8', cx, 3.5, bz); k.box(37, 0.7, 11, '#b5473a', cx, 7.3, bz);
   k.box(7, 5, 7, '#efe3c8', cx, 10, bz); k.cyl(3, 3, 0.6, '#b5473a', cx, 12.8, bz, 16);
   { const g = new THREE.SphereGeometry(3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(cx, 12.8, bz); k.push(g, '#b5473a'); }
   k.box(30, 0.2, 14, '#8d9195', cx, 0.12, bz - 13);
-  people(k, cx, RAIL_Z - 6.5, 12, 40);
+  people(k, cx, RAIL_Z - 6.5, 12, 40); people(k, cx, -68.5, 10, 40);
   k.build();
   sign(['RAJAHMUNDRY', 'రాజమండ్రి'], '#f6d32d', '#1f2a2e', 12, 2.6, cx, 5, bz - 5.05, Math.PI);
   nightLight(cx, 10, bz - 8, '#e8f0ff', 45, 60);
@@ -991,7 +993,7 @@ for (const l of LANDMARKS) {
   b.onclick = () => { location.hash = '#/landmark/' + l.slug; };
   markerLayer.appendChild(b); l.el = b;
 }
-const TAGS = [['Godavari', -160, -10], ['Kovvur', -238, 40], ['Gautami', -80, 232], ['Vasishta', -228, 205]].map(([t, x, z]) => {
+const TAGS = [['Godavari', -185, -52], ['Kovvur', -238, 40], ['Gautami', -80, 232], ['Vasishta', -228, 205]].map(([t, x, z]) => {
   const e = document.createElement('div'); e.className = 'tag serif'; e.textContent = t; markerLayer.appendChild(e); return { el: e, pos: new THREE.Vector3(x, 2, z) };
 });
 const list = document.getElementById('list'), grid = list.querySelector('.grid');
