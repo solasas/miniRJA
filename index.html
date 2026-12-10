@@ -237,7 +237,7 @@ const LANDMARKS = [
     intro: 'A forest village high in the Eastern Ghats, known for its waterfalls, cool air, coffee and pepper gardens, forest eco-stays and tribal culture.',
     place: 'Eastern Ghats · north-east of Rajahmundry', timeline: [],
     why: 'The nearest real hill escape from the Godavari plains: thick forest, streams and waterfalls, and nights under the trees.',
-    facts: ['Bamboo chicken, chicken cooked inside a bamboo stem over an open fire, is the local speciality.', 'Waterfalls around it include Jalatarangini and Amruthadhara.', 'The forest department runs eco-tourism stays and nature trails here.', 'In real life it is a drive of a few hours into the hills; here it sits in the hills at the top of the map.'],
+    facts: ['Bamboo chicken (bongu chicken), chicken cooked inside a bamboo stem over an open fire, is the local speciality. On the map, look for the stall with the smoking fire by the eco-stay huts.', 'Waterfalls around it include Jalatarangini and Amruthadhara.', 'The forest department runs eco-tourism stays and nature trails here.', 'In real life it is a drive of a few hours into the hills; here it sits in the hills at the top of the map.'],
     getting: 'By road from Rajahmundry through Rampachodavaram.' },
   { slug: 'kadiyam-nurseries', name: 'Kadiyam Nurseries', te: 'కడియం నర్సరీలు', cat: 'NATURE', tagline: 'A town of plants',
     intro: 'Some 600–800 plant nurseries on about 3,000 acres across six villages, sending saplings, flowers and ornamental plants across India and abroad.',
@@ -853,9 +853,40 @@ let launch;
   nightLight(102, hy(102, -220) + 6, -220, '#ffb35c', 30, 40);
   for (let i = trees.length - 1; i >= 0; i--) {                                    // clear the trees off the huts, the falls and the coffee
     const t = trees[i];
-    if ((t.x > 88 && t.x < 162 && t.z > -232 && t.z < -196) || (Math.abs(t.x - fx) < 14 && t.z > -200 && t.z < -182) || Math.hypot(t.x - vx, t.z - vz) < 7) trees.splice(i, 1);
+    if ((t.x > 80 && t.x < 162 && t.z > -232 && t.z < -196) || (t.x > 78 && t.x < 102 && t.z > -200 && t.z < -188) || (Math.abs(t.x - fx) < 14 && t.z > -200 && t.z < -182) || Math.hypot(t.x - vx, t.z - vz) < 7) trees.splice(i, 1);
   }
   place('maredumilli', [112, hy(112, -215) + 22, -215], [[175, base + 55, -150], [115, base + 4, -212]]);
+}
+// a bamboo chicken stall by the huts: chicken roasting in bamboo stems leaned over a wood fire, with smoke rising
+const smoke = [];
+{
+  const k = new Kit(), x = 88, z = -206, y = hillH(x, z);
+  k.box(9, 0.8, 7, '#7a5a3c', x, y + 0.4, z);                                       // the floor
+  for (const [dx, dz] of [[-3.8, -2.8], [3.8, -2.8], [-3.8, 2.8], [3.8, 2.8]]) k.cyl(0.22, 0.22, 4.2, '#c9b35a', x + dx, y + 2.9, z + dz, 6);
+  k.cone(6.4, 2.6, '#9a7b45', x, y + 6.2, z);                                      // thatch
+  k.box(6, 1.2, 1.4, '#a8834f', x - 0.5, y + 1.4, z - 1.6);                         // counter, with stems ready to serve
+  for (let i = 0; i < 4; i++) k.strip(x - 3 + i * 1.1, y + 2.1, z - 1.6, x - 3 + i * 1.1, y + 2.1, z - 1.6 + 0.01, 0.3, 0.3, '#6b8f2a');
+  const fx = x + 1.5, fz = z + 5.4;                                                 // the fire pit in front
+  k.cyl(1.8, 2, 0.5, '#6b6259', fx, y + 0.25, fz, 10); k.cyl(1.1, 1.3, 0.6, '#ff7a1a', fx, y + 0.55, fz, 8);
+  for (let i = 0; i < 6; i++) {                                                      // bamboo stems leaning over the flames
+    const a = i / 6 * Math.PI * 2, bx = fx + Math.cos(a) * 2.6, bz = fz + Math.sin(a) * 2.6;
+    k.strip(bx, y + 0.4, bz, fx + Math.cos(a) * 0.5, y + 3.2, fz + Math.sin(a) * 0.5, 0.42, 0.42, i % 2 ? '#7a9a2e' : '#5f7d22');
+  }
+  for (const dx of [-1.4, 1.4]) { k.box(0.5, 1, 0.45, pick(['#2e8b57', '#c0392b', '#f2c14e']), fx + dx * 2, y + 1.05, fz + 2.6); k.box(0.36, 0.36, 0.36, '#5b3a22', fx + dx * 2, y + 1.75, fz + 2.6); }
+  k.build();
+  sign(['BAMBOO CHICKEN', 'బొంగు చికెన్'], '#5f7d22', '#fff6d6', 7, 1.8, x, y + 4.4, z + 3.1, 0);
+  nightLight(fx, y + 3, fz, '#ff8a2a', 35, 30);
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: '#e9e6e0', transparent: true, depthWrite: false }));
+    scene.add(m); smoke.push({ m, ph: i / 7, x: fx, y: y + 3.4, z: fz });
+  }
+}
+function updateSmoke(t) {
+  for (const p of smoke) {
+    const u = (t * 0.18 + p.ph) % 1;
+    p.m.position.set(p.x + Math.sin(u * 6 + p.ph * 9) * 0.8 + u * 3, p.y + u * 14, p.z - u * 2);
+    p.m.scale.setScalar(0.6 + u * 2.2); p.m.material.opacity = 0.55 * (1 - u);
+  }
 }
 // 13 Kadiyam nurseries: bright beds, potted rows, shade nets and polyhouses
 {
@@ -1172,7 +1203,7 @@ function project(v, elx) {
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updatePlane(dt);
+  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updateSmoke(t); updatePlane(dt);
   beacon.rotation.y = t * 1.6;
   for (const c of clouds) { c.g.position.x += c.v * dt; if (c.g.position.x > H + 120) c.g.position.x = -H - 120; }
   if (night !== nightTarget) { night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2); applyNight(night); }
