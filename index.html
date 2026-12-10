@@ -321,6 +321,14 @@ function instanced(geo, items, shadow = true, material = null) {
   im.count = items.length; im.castShadow = shadow; im.receiveShadow = true; scene.add(im); return im;
 }
 function signTexture(lines, bg, fg) {
+  if (lines.length === 3) {                     // railway style: Telugu, Hindi, English, one above the other
+    const c = document.createElement('canvas'); c.width = 512; c.height = 240; const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 240); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, 496, 224);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const F = ['bold 48px ui-sans-serif, system-ui, sans-serif', 'bold 50px "Kohinoor Devanagari", "Devanagari Sangam MN", ui-sans-serif, system-ui, sans-serif', 'bold 54px ui-sans-serif, system-ui, sans-serif'];
+    lines.forEach((l, i) => { g.font = F[i]; g.fillText(l, 256, 50 + i * 70, 470); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, 512, 160); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -781,7 +789,7 @@ place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 
   k.box(30, 0.2, 14, '#8d9195', cx, 0.12, bz - 13);
   people(k, cx, RAIL_Z - 6.5, 12, 40); people(k, cx, -68.5, 10, 40);
   k.build();
-  sign(['RAJAHMUNDRY', 'రాజమండ్రి'], '#f6d32d', '#1f2a2e', 12, 2.6, cx, 5, bz - 5.05, Math.PI);
+  sign(['రాజమండ్రి', 'राजमुंद्री', 'RAJAHMUNDRY'], '#f6d32d', '#1f2a2e', 11, 5.2, cx, 4.2, bz - 5.05, Math.PI);
   nightLight(cx, 10, bz - 8, '#e8f0ff', 45, 60);
   place('railway-station', [cx, 22, bz + 6], [[cx + 50, 55, bz - 60], [cx, 3, bz + 6]]);
 }
@@ -798,7 +806,7 @@ place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 
   for (const o of [-2.6, 2.6]) k.box(0.25, 3.6, 0.25, '#2b2b2b', cx + 13 + o, 1.8, pz + 1.2);
   people(k, cx, pz, 9, 26);
   k.build();
-  sign(['GODAVARI', 'గోదావరి'], '#f6d32d', '#1f2a2e', 6.4, 2, cx + 13, 3.6, pz + 1.36, 0);
+  sign(['గోదావరి', 'गोदावरी', 'GODAVARI'], '#f6d32d', '#1f2a2e', 6, 2.8, cx + 13, 3.4, pz + 1.36, 0);
   nightLight(cx, 7, pz, '#e8f0ff', 30, 40);
   place('godavari-railway-station', [cx, 18, bz + 4], [[cx + 34, 34, pz + 46], [cx, 3, pz - 2]]);
 }
