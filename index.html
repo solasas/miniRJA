@@ -222,11 +222,11 @@ const LANDMARKS = [
     why: 'It puts the Godavari, the delta and the Papikondalu cruise within easy reach of the rest of India.',
     facts: ['Its runway is about 3.2 km long.'], getting: 'By road: Pushkar Ghat 13 km, RTC Complex 14 km, Rajahmundry station 15 km.' },
   { slug: 'dowleswaram-barrage', name: 'Dowleswaram Barrage', te: 'ధవళేశ్వరం ఆనకట్ట', cat: 'HERITAGE', tagline: 'The dam that fed the delta',
-    intro: 'The barrage across the Godavari just below the town, where the river divides to form the delta.',
+    intro: 'The Sir Arthur Cotton Barrage at Dowleswaram: a long line of piers and steel gates across the Godavari just below the town, where the river divides to form the delta. A road runs along the top.',
     place: 'Dowleswaram · south of the town',
-    timeline: [['1847–1852', 'Sir Arthur Cotton builds the first anicut (dam) across the Godavari here.'], ['Early 1980s', 'A new barrage replaces the old anicut.']],
+    timeline: [['1847–1852', 'Sir Arthur Cotton builds the first anicut (dam) across the Godavari here.'], ['Early 1980s', 'A new barrage replaces the old anicut and is named after Cotton.']],
     why: 'Its canals turned the delta downstream into one of India\'s richest rice and coconut belts, and Cotton is still remembered across the Godavari districts.',
-    facts: ['Below the barrage the river splits into the Gautami and Vasishta branches, with Konaseema between them.'], getting: 'A short drive south along the river.' },
+    facts: ['Below the barrage the river splits into the Gautami and Vasishta branches, with Konaseema between them.', 'When the gates are opened in the monsoon, white water thunders through, and crowds come to watch from the road on top.', 'The Sir Arthur Cotton Museum at Dowleswaram tells the story of the anicut and the man who built it.'], getting: 'A short drive south along the river.' },
   { slug: 'papikondalu', name: 'Papikondalu', te: 'పాపికొండలు', cat: 'NATURE', tagline: 'The Godavari\'s gorge in the hills',
     intro: 'Upriver, the Godavari squeezes through the Eastern Ghats in a deep, forested gorge. Tourist launches run up through the hills and back in a day.',
     place: 'Upriver · the Eastern Ghats', timeline: [],
@@ -860,14 +860,50 @@ function makePlane() {
 }
 for (const z of [-68, -42, -14]) { const p = makePlane(); p.position.set(216, 0, z); p.rotation.y = Math.PI / 2; scene.add(p); }
 airplane = makePlane(); scene.add(airplane);
-// 11 Dowleswaram Barrage
+// 11 Dowleswaram Barrage (Sir Arthur Cotton Barrage): a long row of piers and steel radial gates, with gate-hoist cabins
+// on a gantry above, the road running along the downstream side, and white water roaring out under the open gates
+const barrage = { foam: [], mesh: null };
 {
-  const k = new Kit(), BZ = 150, x0 = westB(BZ) - 2, x1 = eastB(BZ) + 2;
-  k.strip(x0, 1.2, BZ, x1, 1.2, BZ, 7, 2.6, '#c9c4b8');
-  for (let x = x0 + 3; x < x1; x += 5) k.box(1.2, 4.4, 8, '#b2ab9b', x, 2.2, BZ);
-  for (let x = x0 + 5.5; x < x1 - 2; x += 5) k.box(3.6, 0.3, 1.4, '#e6f6f4', x, 0.25, BZ + 4.8);   // water spilling through the gates
+  const k = new Kit(), BZ = 150, GZ = 142, x0 = westB(BZ) - 3, x1 = eastB(BZ) + 3, SP = 4.6, CON = '#d3ccbc', DARK = '#b4ad9d';
+  const piers = []; for (let x = x0; x <= x1 + 0.1; x += SP) piers.push(x);
+  for (const x of piers) {
+    k.box(1.3, 2.9, 15, CON, x, 1.45, BZ - 2.5);                                  // pier under the road
+    k.cyl(0.65, 0.65, 2.9, CON, x, 1.45, BZ - 10, 10);                            // rounded upstream nose
+    k.box(1.3, 6.6, 4.2, CON, x, 6.2, GZ);                                        // gate tower rising to the gantry
+    k.box(1.5, 0.3, 4.6, DARK, x, 2.9, GZ);
+  }
+  k.strip(x0, 9.6, GZ, x1, 9.6, GZ, 4.6, 0.6, '#c9c2b2');                         // the gantry (service bridge)
+  for (const o of [-2.2, 2.2]) k.strip(x0, 10.35, GZ + o, x1, 10.35, GZ + o, 0.15, 0.9, '#7d8b96');
+  for (let i = 1; i < piers.length; i++) {
+    const cx = (piers[i - 1] + piers[i]) / 2, open = i % 3 === 1, w = SP - 1.3;
+    k.box(w, 3.4, 0.35, '#4f6d7a', cx, open ? 4.6 : 1.7, GZ - 1.2);              // radial gate, raised when open
+    for (const o of [-0.9, 0.9]) k.strip(cx + o * w / 2.4, open ? 4.6 : 1.7, GZ - 1.3, cx + o * w / 2.4, 9.3, GZ - 0.2, 0.18, 0.18, '#3e5561');   // gate arms
+    k.box(2.6, 1.7, 2.4, '#efe9dc', cx, 10.8, GZ); k.box(2.9, 0.3, 2.7, '#5d7a8c', cx, 11.8, GZ);   // hoist cabin on top
+    if (open) for (let j = 0; j < 6; j++) barrage.foam.push({ x: cx + (Math.random() - 0.5) * 2, z0: BZ + 6, ph: j / 6, w });
+  }
+  k.box(10, 12, 10, CON, x0 - 4, 6, GZ + 4); k.box(10.6, 0.6, 10.6, DARK, x0 - 4, 12.3, GZ + 4);   // abutment towers at both ends
+  k.box(8, 3.4, 7, '#efe9dc', x0 - 4, 14.3, GZ + 4); k.box(8.6, 0.4, 7.6, '#5d7a8c', x0 - 4, 16.2, GZ + 4);   // the control room
+  k.box(8, 12, 10, CON, x1 + 3, 6, GZ + 4); k.box(8.6, 0.6, 10.6, DARK, x1 + 3, 12.3, GZ + 4);
+  // Sir Arthur Cotton on his pedestal, at the town end of the barrage
+  const sx = -91, sz = 161;
+  k.box(4, 0.6, 4, '#bdb6a6', sx, 0.3, sz); k.box(2.6, 3.2, 2.6, '#e8e1d0', sx, 2.2, sz); k.box(3, 0.4, 3, '#bdb6a6', sx, 3.9, sz);
+  k.box(0.9, 1.9, 0.6, '#6b5137', sx, 5.05, sz); k.box(0.55, 0.55, 0.55, '#6b5137', sx, 6.3, sz); k.box(1.3, 0.12, 1.3, '#6b5137', sx, 6.62, sz); k.box(0.7, 0.3, 0.7, '#6b5137', sx, 6.85, sz);
   k.build();
-  place('dowleswaram-barrage', [(x0 + x1) / 2, 14, BZ], [[(x0 + x1) / 2 + 70, 55, BZ + 70], [(x0 + x1) / 2, 2, BZ]]);
+  sign(['SIR ARTHUR COTTON BARRAGE', 'సర్ ఆర్థర్ కాటన్ బ్యారేజ్ · ధవళేశ్వరం'], '#2e5d7a', '#ffffff', 22, 3.4, (x0 + x1) / 2, 12.8, GZ + 2.45, 0);
+  // foam boiling out under the open gates, carried downstream
+  barrage.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.25, 1), new THREE.MeshBasicMaterial({ color: '#f2fbfc', transparent: true, opacity: 0.85 }), barrage.foam.length);
+  scene.add(barrage.mesh);
+  const gl = []; for (let x = x0; x <= x1; x += 6) { gl.push(new THREE.Vector3(x, 10.9, GZ + 2.4)); gl.push(new THREE.Vector3(x + 3, 4.8, BZ + 4.3)); }
+  const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(gl), glowMat('#ffe2a8', 3.2)); scene.add(glow);
+  NIGHT.hooks.push(lit => { glow.material.opacity = lit; });
+  place('dowleswaram-barrage', [(x0 + x1) / 2, 22, GZ], [[(x0 + x1) / 2 + 55, 40, BZ + 60], [(x0 + x1) / 2 - 5, 4, BZ - 4]]);
+}
+function updateBarrage(t) {
+  barrage.foam.forEach((f, i) => {
+    const u = (t * 0.35 + f.ph) % 1;
+    _m.compose(_p.set(f.x + Math.sin(i * 7 + t) * 0.4, 0.2, f.z0 + u * 16), _q.identity(), _s.set(f.w * (1.1 - u * 0.5), 1, 2.2 - u)); barrage.mesh.setMatrixAt(i, _m);
+  });
+  barrage.mesh.instanceMatrix.needsUpdate = true;
 }
 // 12 Papikondalu: the gorge, a jetty, the temple at the top
 let launch;
@@ -1275,7 +1311,7 @@ function project(v, elx) {
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updateSmoke(t); updateAarti(t); updatePlane(dt);
+  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updateSmoke(t); updateAarti(t); updateBarrage(t); updatePlane(dt);
   beacon.rotation.y = t * 1.6;
   for (const c of clouds) { c.g.position.x += c.v * dt; if (c.g.position.x > H + 120) c.g.position.x = -H - 120; }
   if (night !== nightTarget) { night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2); applyNight(night); }
