@@ -207,6 +207,12 @@ const LANDMARKS = [
     intro: 'The main railway station, between Vijayawada and Visakhapatnam on the Howrah–Chennai line. Most long-distance trains stop here.',
     place: 'Town centre', timeline: [], why: 'For most visitors arriving by train, this is the first view of the town.',
     facts: ['A second, smaller station, Godavari, sits by the river near the bridges.'], getting: 'About 15 km by road from the airport.' },
+  { slug: 'godavari-railway-station', name: 'Godavari Railway Station', te: 'గోదావరి రైల్వే స్టేషన్', cat: 'TRANSPORT', tagline: 'The station by the river',
+    intro: 'A small station on the east bank, right where the main line comes off the Godavari Arch Bridge. It is the closest station to Pushkar Ghat, the riverfront ghats and the bridges.',
+    place: 'East bank · at the town end of the Godavari Arch Bridge', timeline: [],
+    why: 'Get off here and you can walk to the river: Pushkar Ghat, Kotagummam and the three bridges are all close by.',
+    facts: ['It is smaller than Rajahmundry station, and not every train stops here, so check your train before you travel.', 'On the map, trains stop here as well as at the main station.'],
+    getting: 'About 13 km by road from the airport.' },
   { slug: 'rtc-complex', name: 'RTC Complex', te: 'ఆర్టీసీ కాంప్లెక్స్', cat: 'TRANSPORT', tagline: 'Buses to everywhere',
     intro: 'The main APSRTC bus station, with buses across Andhra Pradesh and to Hyderabad.',
     place: 'Town centre', timeline: [], why: 'The easiest way into the Godavari delta villages, Konaseema and beyond.', facts: [], getting: 'About 14 km by road from the airport.' },
@@ -724,6 +730,23 @@ place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 
   nightLight(cx, 10, bz - 8, '#e8f0ff', 45, 60);
   place('railway-station', [cx, 22, bz + 6], [[cx + 50, 55, bz - 60], [cx, 3, bz + 6]]);
 }
+// Godavari station: a small station where the main line comes off the Arch Bridge, by the ghats
+{
+  const k = new Kit(), cx = -51, pz = RAIL_Z - 5.6, bz = -88;
+  reserveRect(-70, -93, -32, -70);
+  k.box(32, 1, 4.6, '#d9d1c1', cx, 0.5, pz);                                         // platform
+  for (let x = cx - 10; x <= cx + 10; x += 5) k.box(0.3, 3.6, 0.3, '#6d6d6d', x, 2.8, pz - 0.6);
+  k.box(24, 0.3, 4.4, '#b5473a', cx, 4.7, pz);                                       // platform canopy
+  k.box(16, 4.6, 6, '#f3e6c4', cx, 2.3, bz); k.box(16.4, 0.4, 6.4, '#9a6b4f', cx, 4.7, bz);
+  k.cone(9.5, 3, '#b5473a', cx, 6.4, bz); k.box(3, 3, 0.4, '#7a4b2a', cx, 1.5, bz + 3.05);   // tiled roof, door to the platform
+  for (const dx of [-5, 5]) k.box(2, 1.6, 0.3, '#9fd3e0', cx + dx, 2.6, bz + 3.05);
+  for (const o of [-2.6, 2.6]) k.box(0.25, 3.6, 0.25, '#2b2b2b', cx + 13 + o, 1.8, pz + 1.2);
+  people(k, cx, pz, 9, 26);
+  k.build();
+  sign(['GODAVARI', 'గోదావరి'], '#f6d32d', '#1f2a2e', 6.4, 2, cx + 13, 3.6, pz + 1.36, 0);
+  nightLight(cx, 7, pz, '#e8f0ff', 30, 40);
+  place('godavari-railway-station', [cx, 18, bz + 4], [[cx + 34, 34, pz + 46], [cx, 3, pz - 2]]);
+}
 // 09 RTC Complex: the bus station
 const parkedBuses = [];
 {
@@ -931,7 +954,7 @@ function updateTrain(dt) {
   if (train.wait > 0) { train.wait -= dt; return; }
   const before = train.s;
   train.s += train.dir * 16 * dt;
-  if ((before - 46) * (train.s - 46) < 0 && train.dir > 0 || (before + 2) * (train.s + 2) < 0 && train.dir < 0) train.wait = 6;   // stop at the platform
+  for (const [x, d] of [[46, 1], [-2, -1], [-36, 1], [-66, -1]]) if (train.dir === d && (before - x) * (train.s - x) < 0) train.wait = 6;   // stop at both stations
   if (train.s > H + 60 || train.s < -H - 60) { train.dir = -train.dir; train.wait = 3; }
   train.parts.forEach((p, i) => { const x = train.s - train.dir * i * 9.2; p.position.set(x, railH(x) + 0.5, RAIL_Z); p.visible = Math.abs(x) < H - 4; });
 }
