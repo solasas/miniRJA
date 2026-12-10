@@ -151,7 +151,7 @@ const LANDMARKS = [
       ['2015', 'The last Pushkaralu, celebrated as a Maha Pushkaralu, brought pilgrims in their millions to the town\'s ghats.'],
       ['2027', 'The next Godavari Pushkaralu is due.']],
     why: 'The ghat is the town\'s front door to the river. Festivals, daily bathers, boat rides and evening crowds all meet on these steps.',
-    facts: ['The map shows the ghats as they look during Pushkaralu: steps packed with pilgrims, bathers taking the holy dip, saffron flags, and floating lamps on the river at night.', 'Rajahmundry Rose Milk, at Kotagummam junction, is a short walk up from the steps.', 'The three Godavari bridges are in full view from the ghat.'],
+    facts: ['Every evening the Godavari Harathi (aarti) is performed here: priests circle tiered brass lamps facing the river as bells ring. Switch to night mode to see it on the map.', 'The map shows the ghats as they look during Pushkaralu: steps packed with pilgrims, bathers taking the holy dip, saffron flags, and floating lamps on the river at night.', 'Rajahmundry Rose Milk, at Kotagummam junction, is a short walk up from the steps.', 'The three Godavari bridges are in full view from the ghat.'],
     getting: 'About 13 km by road from the airport.' },
   { slug: 'godavari-arch-bridge', name: 'Godavari Arch Bridge', te: 'గోదావరి ఆర్చ్ వంతెన', cat: 'HERITAGE', tagline: 'Bowstring arches that light up the river at night',
     intro: 'The newest of Rajahmundry\'s three Godavari bridges: a railway bridge of bowstring-arch spans carrying the Howrah–Chennai main line. After dark its arches are lit up in colour and shine on the water.',
@@ -613,11 +613,26 @@ function ghatSteps(k, z0, z1) {
 // Godavari Pushkaralu: pilgrims packed on the ghat steps, bathers taking the dip, flags, and lamps on the water at night
 const SAREE = ['#e4572e', '#f2c14e', '#d6336c', '#2b6cb0', '#f5f1e6', '#f08c2a', '#7b2cbf', '#2e8b57', '#ffffff', '#c0392b', '#ff8fb4'];
 const crowd = { still: [], bathers: [], diyas: [] };
-function pushkaraluCrowd(z0, z1, avoid = []) {
+const aarti = { lamps: [], lights: [], flames: null, halo: null };
+let litNow = 0;
+function updateAarti(t) {
+  const swing = litNow > 0.05, f = aarti.flames.geometry.attributes.position, h = aarti.halo.geometry.attributes.position;
+  aarti.lamps.forEach((a, i) => {
+    const th = t * 1.6 + i * 0.5, r = swing ? 0.75 : 0;                   // clockwise circles in front of the priest, facing the river
+    const x = a.x - 0.9 - r * Math.cos(th), y = a.y + 0.5 + r * Math.sin(th);
+    a.lamp.position.set(x, y, a.z);
+    for (let j = 0; j < 4; j++) f.setXYZ(i * 4 + j, x + Math.sin(t * 20 + j + i) * 0.04, y + j * 0.32 + 0.2, a.z);
+    h.setXYZ(i, x, y + 0.6, a.z);
+    aarti.lights[i].intensity = 28 * litNow * (0.85 + 0.15 * Math.sin(t * 13 + i * 2.1));
+    aarti.lights[i].position.set(x - 0.6, y + 0.8, a.z);
+  });
+  f.needsUpdate = h.needsUpdate = true;
+}
+function pushkaraluCrowd(z0, z1, avoid = [], banner = ['PUSHKAR GHAT', 'పుష్కర ఘాట్']) {
   const x0 = eastB((z0 + z1) / 2) + 6, k = new Kit(), clear = (x, z) => avoid.every(([ax, az, r]) => Math.hypot(x - ax, z - az) > r);
   for (let i = 0; i < 7; i++) {                                   // shoulder to shoulder on every step
     const top = 1.2 - 0.22 * i, cx = x0 - 0.9 - 1.8 * i;
-    for (let z = z0 + 0.6; z < z1 - 0.4; z += 0.72) if (rand() < 0.82) crowd.still.push({ x: cx + (rand() - 0.5) * 1.2, y: Math.max(top, -0.5), z: z + (rand() - 0.5) * 0.4, ry: rand() * 6, s: 0.85 + rand() * 0.3, color: pick(SAREE) });
+    for (let z = z0 + 0.6; z < z1 - 0.4; z += 0.72) if (rand() < 0.82 && clear(cx, z)) crowd.still.push({ x: cx + (rand() - 0.5) * 1.2, y: Math.max(top, -0.5), z: z + (rand() - 0.5) * 0.4, ry: rand() * 6, s: 0.85 + rand() * 0.3, color: pick(SAREE) });
   }
   for (let n = 0; n < 160; n++) {                                 // bathers in the river, dipping in turn
     const x = x0 - 14 - rand() * 6, z = z0 + 1 + rand() * (z1 - z0 - 2);
@@ -628,8 +643,8 @@ function pushkaraluCrowd(z0, z1, avoid = []) {
   const mid = (z0 + z1) / 2;
   for (const o of [-6.4, 6.4]) k.cyl(0.18, 0.18, 7.6, '#7a5a3c', x0 + 2.4, 3.8, mid + o, 6);
   k.build();
-  sign(['GODAVARI PUSHKARALU', 'గోదావరి పుష్కరాలు'], '#f08c2a', '#ffffff', 12.4, 2.6, x0 + 2.5, 6.2, mid, Math.PI / 2);
-  sign(['GODAVARI PUSHKARALU', 'గోదావరి పుష్కరాలు'], '#f08c2a', '#ffffff', 12.4, 2.6, x0 + 2.3, 6.2, mid, -Math.PI / 2);
+  sign(banner, '#f08c2a', '#ffffff', 12.4, 2.6, x0 + 2.5, 6.2, mid, Math.PI / 2);
+  sign(banner, '#f08c2a', '#ffffff', 12.4, 2.6, x0 + 2.3, 6.2, mid, -Math.PI / 2);
 }
 function boatMesh(color = '#c0392b') {
   const g = new THREE.Group();
@@ -645,7 +660,24 @@ function boatMesh(color = '#c0392b') {
   for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) k.box(0.6, 4, 0.6, '#efe6d2', mx + dx, 3, mz + dz);
   k.box(8, 0.6, 8, '#c9783f', mx, 5.2, mz); k.cone(4.6, 2.6, '#c9783f', mx, 6.8, mz); k.cyl(0.2, 0.2, 2.5, '#c2963a', mx, 9.2, mz, 6);
   k.build();
-  pushkaraluCrowd(z0, z1, [[mx, mz, 7], [x0 - 27, -57, 6]]);
+  const AZ = [-59, -53, -47], ax = x0 - 8.1, ay = 0.32;                  // the evening aarti: three priests on platforms over the steps
+  pushkaraluCrowd(z0, z1, [[mx, mz, 7], [x0 - 27, -57, 6], ...AZ.map(z => [ax, z, 2.6])]);
+  const ak = new Kit();
+  for (const z of AZ) {
+    ak.box(3.2, 1, 3.2, '#8a5a3a', ax, ay + 0.5, z); ak.box(3.4, 0.12, 3.4, '#c0392b', ax, ay + 1.06, z);
+    ak.box(0.55, 1.1, 0.5, '#f8f4ea', ax, ay + 1.67, z); ak.box(0.57, 0.45, 0.52, '#f08c2a', ax, ay + 2.0, z); ak.box(0.38, 0.38, 0.38, '#5b3a22', ax, ay + 2.45, z);
+    ak.cyl(0.08, 0.08, 1.6, '#c2963a', ax + 0.9, ay + 1.9, z + 1.1, 6); ak.cyl(0.25, 0.2, 0.3, '#c2963a', ax + 0.9, ay + 2.8, z + 1.1, 8);   // a bell stand
+    const lamp = new THREE.Group();                                       // the brass aarti lamp: tiers of wicks
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - i * 0.12, 0.45 - i * 0.1, 0.12, 10), mat('#d4a73a')); m.position.y = i * 0.32; lamp.add(m); }
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), mat('#b8892a')); handle.position.y = -0.45; lamp.add(handle);
+    scene.add(lamp); aarti.lamps.push({ lamp, x: ax, y: ay + 2.0, z });
+    const l = new THREE.PointLight('#ff9a3c', 0, 22, 1.4); l.position.set(ax - 1, ay + 3, z); scene.add(l); aarti.lights.push(l);
+  }
+  ak.build();
+  aarti.flames = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(AZ.length * 4 * 3), 3)), glowMat('#ffb347', 1.6));
+  aarti.halo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(AZ.length * 3), 3)), glowMat('#ff8a2a', 7));
+  aarti.flames.frustumCulled = aarti.halo.frustumCulled = false; scene.add(aarti.flames, aarti.halo);
+  NIGHT.hooks.push(lit => { aarti.flames.material.opacity = lit; aarti.halo.material.opacity = lit * 0.55; });
   for (const z of [-60, -54]) { const b = boatMesh(pick(['#c0392b', '#2b6cb0', '#2e8b57'])); b.position.set(x0 - 27, 0.1, z); b.rotation.y = 0.2; scene.add(b); }
   place('pushkar-ghat', [x0 - 8, 16, -53], [[x0 + 40, 40, -10], [x0 - 8, 2, -53]]);
 }
@@ -663,7 +695,7 @@ place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 
   k.box(2.4, 1, 1.4, '#c2963a', tx + 6, 12.6, tz - 11);
   k.box(10, 5, 10, '#f6efdf', tx, 3, tz + 3); k.cone(5.6, 7, '#e9c98f', tx, 9, tz + 3); k.cyl(0.3, 0.3, 2, '#c2963a', tx, 13.5, tz + 3, 6);
   k.build();
-  pushkaraluCrowd(z0, z1);
+  pushkaraluCrowd(z0, z1, [], ['KOTILINGALA GHAT', 'కోటిలింగాల ఘాట్']);
   place('kotilingala-ghat', [tx, 20, tz], [[tx + 70, 50, tz + 40], [tx - 4, 3, tz]]);
 }
 // 04 ISKCON
@@ -1132,7 +1164,7 @@ let night = 0, nightTarget = 0;
 function applyNight(n) {
   tri(scene.background, SKY, n); tri(sun.color, SUNC, n); sun.intensity = 2.3 - n * 1.8;
   tri(hemi.color, HS, n); tri(hemi.groundColor, HG, n); hemi.intensity = 1.5 - n * 1.05; tri(waterMat.color, WATER, n);
-  const lit = Math.max(0, n * 1.6 - 0.6);
+  const lit = Math.max(0, n * 1.6 - 0.6); litNow = lit;
   for (const { l, power } of NIGHT.lights) l.intensity = power * lit;
   lampGlow.material.opacity = lit; headGlow.material.opacity = lit * 0.9;
   for (const h of NIGHT.hooks) h(lit);
@@ -1224,7 +1256,7 @@ function project(v, elx) {
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updateSmoke(t); updatePlane(dt);
+  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updateSmoke(t); updateAarti(t); updatePlane(dt);
   beacon.rotation.y = t * 1.6;
   for (const c of clouds) { c.g.position.x += c.v * dt; if (c.g.position.x > H + 120) c.g.position.x = -H - 120; }
   if (night !== nightTarget) { night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2); applyNight(night); }
