@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rajahmundry — Mini Town</title>
+<style>
+  :root { --ink: #1f2a2e; --paper: #fbf7ee; --accent: #d9822b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe8ef; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  canvas { display: block; }
+  #card {
+    position: fixed; top: 18px; left: 18px; padding: 12px 14px; border-radius: 14px; max-height: calc(100% - 90px); overflow-y: auto;
+    background: rgba(251,247,238,0.92); box-shadow: 0 6px 24px rgba(0,0,0,0.12); max-width: 300px;
+    backdrop-filter: blur(6px);
+  }
+  #card h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+  #card .te { font-size: 15px; color: var(--accent); margin-top: 2px; }
+  #card p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: #4a575c; }
+  #stats { margin-top: 8px; font-size: 12px; color: #4a575c; font-variant-numeric: tabular-nums; }
+  #credit { position: fixed; left: 18px; bottom: 14px; font-size: 11px; color: #4a575c; background: rgba(251,247,238,0.8); padding: 3px 8px; border-radius: 6px; }
+  #credit a { color: inherit; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  .label {
+    position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+    padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(251,247,238,0.95); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    pointer-events: auto; cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .label::after {
+    content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: rgba(251,247,238,0.95); border-bottom: 0;
+  }
+  .label:hover { background: var(--ink); color: var(--paper); }
+  .label.river { background: transparent; box-shadow: none; color: #1b5e74; font-style: italic; font-size: 15px; pointer-events: none; }
+  .label.river::after { display: none; }
+  .label.region { background: transparent; box-shadow: none; color: #2f5d2a; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 1px 6px rgba(255,255,255,0.7); }
+  .label.region::after, .label.place::after { display: none; }
+  .label.place { background: rgba(251,247,238,0.75); font-weight: 500; font-size: 11px; padding: 2px 7px; pointer-events: none; }
+  body.night .label.region { color: #cfe3b8; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+  body.night #card, body.night #credit { background: rgba(18,26,40,0.88); color: #e9e3d2; }
+  body.night #card p, body.night #stats, body.night #credit { color: #aab4c3; }
+  body.night .label { background: rgba(18,26,40,0.92); color: #f3ecd8; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+  body.night .label::after { border-top-color: rgba(18,26,40,0.92); }
+  body.night .label:hover { background: #f3c969; color: #1f2a2e; }
+  body.night .label.river { background: transparent; color: #7fb3d0; }
+  #mode {
+    position: fixed; right: 130px; bottom: 18px; padding: 9px 14px; border-radius: 10px; border: 0;
+    background: var(--paper); color: var(--ink); font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+  body.night #mode { background: #f3c969; }
+  #tour {
+    position: fixed; right: 250px; bottom: 18px; padding: 9px 14px; border-radius: 10px; border: 0;
+    background: #1b5e74; color: #fff; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+  #tour.on { background: #d9822b; }
+  #overview {
+    position: fixed; right: 418px; bottom: 18px; padding: 9px 14px; border-radius: 10px; border: 0;
+    background: var(--paper); color: var(--ink); font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+  #card p.hint { font-size: 12px; margin-top: 6px; }
+  #stats { display: none; }
+  #fold { border: 0; background: none; font-size: 15px; cursor: pointer; color: #8a7a5a; vertical-align: middle; }
+  #card.folded #places, #card.folded p.note, #card.folded p.hint { display: none; }
+  #card.folded #fold { transform: rotate(-90deg); }
+  #places { margin-top: 8px; }
+  #places .grp { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #8a7a5a; margin: 7px 0 3px; }
+  #places button { border: 0; border-radius: 999px; padding: 2px 8px 2px 5px; margin: 0 3px 4px 0; font-size: 11.5px; cursor: pointer;
+    background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.14); }
+  #places button:hover { background: var(--ink); color: var(--paper); }
+  #places button.air { background: #1e5fa8; color: #fff; }
+  body.night #places button { background: #26334a; color: #e9e3d2; }
+  body.night #places button.air { background: #3b8fe8; }
+  #detail.on { background: var(--ink); color: var(--paper); }
+  .label .ic { margin-right: 4px; }
+  .label .sh { display: none; }
+  .label.far .tx { display: none; }
+  .label.far .sh { display: inline; }
+  .label.key { border: 2px solid var(--accent); padding: 3px 9px; }
+  .label.key.hub { border-color: #fff; }
+  .label.far { font-size: 11px; }
+  .label.hub.far { font-size: 13px; }
+  #card p.note { font-size: 11.5px; color: #6a5a3a; background: rgba(217,130,43,0.10); padding: 6px 8px; border-radius: 8px; }
+  #info {
+    position: fixed; top: 18px; right: 18px; width: 320px; padding: 14px 18px 12px; border-radius: 14px; display: none;
+    background: rgba(251,247,238,0.95); box-shadow: 0 6px 24px rgba(0,0,0,0.15); backdrop-filter: blur(6px);
+  }
+  #info.on { display: block; }
+  #info h2 { margin: 0 24px 0 0; font-size: 17px; }
+  #info .te { font-size: 14px; color: var(--accent); margin-top: 2px; }
+  #info p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: #3c474b; }
+  #info p.how { color: #1b5e74; font-weight: 600; font-size: 12px; }
+  #info p.how:empty { display: none; }
+  #info .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; cursor: pointer; color: #6b767a; }
+  body.night #info { background: rgba(18,26,40,0.92); color: #e9e3d2; }
+  body.night #info p { color: #c3cad6; } body.night #info p.how { color: #8fd0ea; }
+  .label.hub { background: #1e5fa8; color: #fff; font-size: 15px; padding: 6px 13px; box-shadow: 0 3px 14px rgba(30,95,168,0.45); }
+  .label.hub::after { border-top-color: #1e5fa8; }
+  body.night .label.hub { background: #3b8fe8; color: #fff; }
+  body.night .label.hub::after { border-top-color: #3b8fe8; }
+  .label.note { background: transparent; box-shadow: none; color: #8a5a1c; font-style: italic; font-size: 12px; font-weight: 600; pointer-events: none; text-shadow: 0 1px 4px rgba(255,255,255,0.8); }
+  .label.note::after { display: none; }
+  body.night .label.note { color: #f0c27a; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+  .label.air { background: #1e5fa8; color: #fff; font-size: 11px; font-weight: 600; padding: 2px 7px; pointer-events: none; }
+  .label.air::after { border-top-color: #1e5fa8; }
+  #bar { position: fixed; right: 18px; bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap-reverse; justify-content: flex-end; max-width: calc(100% - 230px); }
+  #bar > button { position: static !important; }
+  #reset {
+    position: fixed; right: 18px; bottom: 18px; padding: 9px 14px; border-radius: 10px; border: 0;
+    background: var(--ink); color: var(--paper); font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<!-- MAP: river, roads, railways and landmark positions from OpenStreetMap,
+     projected to model units (1 unit = 15 m). Regenerate with tools/gen_map_data.py -->
+<script src="map-data.js"></script>
+<!-- SOUTH: Konaseema below Dowleswaram Barrage (Bobbarlanka, Atreyapuram). Regenerate with tools/gen_south.py -->
+<script src="map-south.js"></script>
+<!-- PAPI: the Godavari upriver to Papikondalu. Regenerate with tools/gen_papi.py -->
+<script src="map-papi.js"></script>
+<!-- AIR: road routes from Rajahmundry Airport into town. Regenerate with tools/gen_airport.py -->
+<script src="map-airport.js"></script>
+</head>
+<body>
+<div id="card">
+  <h1>Rajahmundry <button id="fold" title="Show or hide the places">▾</button></h1>
+  <div class="te">రాజమహేంద్రవరం</div>
+  <p class="hint">Tap a place to fly there and see why it matters. <a href="index.html">← Back to the diorama</a></p>
+  <div id="places"></div>
+  <p class="note">Tourist map: empty stretches north of town are shortened. Distances quoted are real.</p>
+  <div id="stats"></div>
+</div>
+<div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+<div id="labels"></div>
+<div id="info"><button class="x" aria-label="Close">×</button><h2></h2><div class="te"></div><p class="body"></p><p class="how"></p></div>
+<div id="bar">
+<button id="detail" title="Show every building (B)">🏘 All buildings</button>
+<button id="tour" title="Ride the Papikondalu boat (T)">⛴ Papikondalu cruise</button>
+<button id="mode" title="Day / night (N)">☾ Night</button>
+<button id="reset" title="Whole map (M)">🗺 Whole map</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---------- seeded random so the town looks the same every load ----------
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(533101);
+const pick = arr => arr[Math.floor(rand() * arr.length)];
+const V2 = (x, z) => ({ x, z });
+const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+
+// ---------- tourist-map layout ----------
+// North of the town the real map is long and empty (the airport is 12 km away, the gorge 50 km), so the stretches
+// between the sights are squeezed north-south. Each band: [real z from, real z to, z scale, x scale at its far end].
+// Bands with scale 1 (the airport, Polavaram) keep their true shape; the gorge is shrunk evenly to 60%.
+const WARP = { z0: -360, ax: -850, bands: [[-360, -700, 0.45, 1], [-700, -880, 1, 1], [-880, -1790, 0.3, 1], [-1790, -2200, 1, 1], [-2200, -2960, 0.35, 0.6], [-2960, -1e6, 0.6, 0.6]] };
+{
+  let sz = WARP.z0, sx = 1;
+  for (const b of WARP.bands) { b.s0 = sx; b.sz0 = sz; sz += (b[1] - b[0]) * b[2]; sx = b[3]; b.sz1 = sz; }
+}
+function warpBand(z) { for (const b of WARP.bands) if (z >= b[1]) return b; return WARP.bands.at(-1); }
+function xScale(z) { if (z >= WARP.z0) return 1; const b = warpBand(z), t = Math.min(1, (b[0] - z) / (b[0] - b[1])); return b.s0 + (b[3] - b.s0) * t; }
+function warp(x, z) {
+  if (z >= WARP.z0) return [x, z];
+  const b = warpBand(z);
+  return [WARP.ax + xScale(z) * (x - WARP.ax), b.sz0 + (z - b[0]) * b[2]];
+}
+function unwarp(x, z) {
+  if (z >= WARP.z0) return [x, z];
+  let b = WARP.bands.at(-1); for (const c of WARP.bands) if (z >= c.sz1) { b = c; break; }
+  const oz = b[0] + (z - b.sz0) / b[2];
+  return [WARP.ax + (x - WARP.ax) / xScale(oz), oz];
+}
+// the same inverse in GLSL, for the upriver water
+const UNWARP_GLSL = `vec2 unwarp(vec2 p) {
+  if (p.y >= ${WARP.z0.toFixed(1)}) return p;
+  float oz, s;
+  ${WARP.bands.map((b, i) => `${i ? 'else ' : ''}if (p.y >= ${b.sz1.toFixed(3)} || ${i === WARP.bands.length - 1}) { oz = ${b[0].toFixed(1)} + (p.y - ${b.sz0.toFixed(3)}) / ${b[2].toFixed(3)}; s = ${b.s0.toFixed(3)} + ${(b[3] - b.s0).toFixed(3)} * clamp((${b[0].toFixed(1)} - oz) / ${(b[0] - b[1]).toFixed(1)}, 0.0, 1.0); }`).join('\n  ')}
+  return vec2(${WARP.ax.toFixed(1)} + (p.x - ${WARP.ax.toFixed(1)}) / s, oz);
+}`;
+const warpPts = P => { for (const q of P) { const [x, z] = warp(q[0], q[1]); q[0] = x; q[1] = z; } return P; };
+const warpXZ = o => { const [x, z] = warp(o.x, o.z); o.x = x; o.z = z; return o; };
+const PEAKS_REAL = PAPI.peaks.map(p => ({ ...p }));       // hill shapes are computed in real coordinates
+for (const r of PAPI.roads) warpPts(r.p);
+warpPts(PAPI.roadLeg); warpPts(PAPI.boat); PAPI.places.forEach(warpXZ); PAPI.peaks.forEach(warpXZ);
+for (const d of PAPI.dams) warpPts(d.p);
+warpPts(Object.values(PAPI.poi));
+for (const r of MAP.roads) warpPts(r.p);
+warpPts(MAP.runway); warpPts(MAP.terminal); warpPts([MAP.poi.airport]);
+for (const r of AIR.routes) warpPts(r.p);
+const WARP_BOX = (() => { const [, z0] = warp(0, PAPI.mask.z0); return { x0: PAPI.mask.x0, x1: PAPI.mask.x1, z0, z1: PAPI.mask.z1 }; })();
+
+// ---------- renderer / scene / camera ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8ef');
+scene.fog = new THREE.Fog('#cfe8ef', 800, 2600);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 9000);
+const TOWN_VIEW = { pos: new THREE.Vector3(220, 250, 200), target: new THREE.Vector3(-20, 0, -40) };
+const HOME = { pos: new THREE.Vector3(-380, 3950, 1350), target: new THREE.Vector3(-560, 0, -340) };   // the whole tourist map
+camera.position.copy(HOME.pos);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.46;
+controls.minDistance = 20;
+controls.maxDistance = 4600;
+
+scene.add(new THREE.HemisphereLight('#fff6e5', '#7d8f5a', 1.6));
+const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
+sun.position.set(160, 260, 110);
+sun.target.position.set(0, 0, -20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -330, right: 330, top: 330, bottom: -330, near: 10, far: 900 });
+sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+
+// ---------- toon materials & helpers ----------
+const gradient = new THREE.DataTexture(new Uint8Array([110, 185, 255]), 3, 1, THREE.RedFormat);
+gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
+gradient.needsUpdate = true;
+const matCache = new Map();
+function mat(color) {
+  if (typeof color !== 'string') return color;
+  if (!matCache.has(color)) matCache.set(color, new THREE.MeshToonMaterial({ color, gradientMap: gradient }));
+  return matCache.get(color);
+}
+function box(w, h, d, color, x = 0, y = 0, z = 0, parent = scene, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+function dome(r, color, x, y, z, parent = scene, sy = 1) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(color));
+  d.scale.y = sy; d.position.set(x, y, z); d.castShadow = true; parent.add(d);
+  return d;
+}
+function shade(hex, f) { return '#' + new THREE.Color(hex).multiplyScalar(f).getHexString(); }
+
+// Kit: collects many small parts and merges them into one mesh per colour.
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _X = new THREE.Vector3(1, 0, 0);
+class Kit {
+  constructor() { this.parts = new Map(); }
+  push(g, color) { if (!this.parts.has(color)) this.parts.set(color, []); this.parts.get(color).push(g); }
+  box(w, h, d, color, x, y, z, rz = 0, ry = 0) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, ry, rz, 'YZX')), _s));
+    this.push(g, color);
+  }
+  cyl(rt, rb, h, color, x, y, z, seg = 14, rz = 0) {
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+    g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, 0, rz)), _s));
+    this.push(g, color);
+  }
+  beam(a, b, t, color) {
+    const g = new THREE.BoxGeometry(a.distanceTo(b), t, t);
+    g.applyMatrix4(_m.compose(_p.copy(a).add(b).multiplyScalar(0.5), _q.setFromUnitVectors(_X, b.clone().sub(a).normalize()), _s));
+    this.push(g, color);
+  }
+  // a flat strip from (ax, ay, az) to (bx, by, bz): width stays level, length follows the slope
+  strip(ax, ay, az, bx, by, bz, w, t, color) {
+    const dx = bx - ax, dz = bz - az, dy = by - ay, L = Math.hypot(dx, dz);
+    if (L < 1e-3) return;
+    const g = new THREE.BoxGeometry(Math.hypot(L, dy), t, w);
+    g.applyMatrix4(_m.compose(_p.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2),
+      _q.setFromEuler(_e.set(0, Math.atan2(-dz, dx), Math.atan2(dy, L), 'YZX')), _s));
+    this.push(g, color);
+  }
+  tube(points, r, color, seg = 40) {
+    this.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), seg, r, 6, false), color);
+  }
+  build(parent = scene, shadow = true) {
+    for (const [c, list] of this.parts) {
+      const m = new THREE.Mesh(mergeGeometries(list), mat(c));
+      m.castShadow = shadow; m.receiveShadow = true;
+      parent.add(m);
+    }
+  }
+}
+function instanced(geometry, color, items, shadow = true) {
+  const im = new THREE.InstancedMesh(geometry, mat(color), Math.max(1, items.length));
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  items.forEach((it, i) => {
+    q.setFromEuler(new THREE.Euler(it.rx || 0, it.ry || 0, it.rz || 0));
+    m4.compose(new THREE.Vector3(it.x, it.y, it.z), q, new THREE.Vector3(it.sx, it.sy, it.sz));
+    im.setMatrixAt(i, m4);
+    if (it.color) im.setColorAt(i, c.set(it.color));
+  });
+  im.count = items.length;
+  im.castShadow = shadow; im.receiveShadow = true;
+  scene.add(im);
+  return im;
+}
+const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+
+// ---------- night: things that light up after dark ----------
+const NIGHT = { lights: [], lamps: [], hooks: [] };
+const VIEWMODE = { simple: true, flat: [], extra: [] };   // simple: ordinary buildings drawn as low footprints so the key places stand out   // hooks(lit, n): extra things that switch on at night
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,240,200,0.75)'); r.addColorStop(1, 'rgba(255,220,150,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+function glowMaterial(color, size) {
+  return new THREE.PointsMaterial({ map: glowTex, color, size, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+}
+// a warm light that only shines at night (always in the scene so shaders don't recompile when it switches on)
+function nightLight(x, y, z, color = '#ffb35c', power = 30, range = 45) {
+  const l = new THREE.PointLight(color, 0, range, 1.2); l.position.set(x, y, z); scene.add(l);
+  NIGHT.lights.push({ l, power });
+}
+const headMat = new THREE.MeshBasicMaterial({ color: '#d9d4c0' }), tailMat = new THREE.MeshBasicMaterial({ color: '#7a2020' });
+const windowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 });
+// trees are queued while the town is laid out and instanced at the end
+const treeItems = { trunks: [], crowns: [], palmT: [], palmC: [] };
+function queueTree(x, z, s = 1, y = 0) {
+  treeItems.trunks.push({ x, y, z, sx: 0.3 * s, sy: 1.6 * s, sz: 0.3 * s });
+  treeItems.crowns.push({ x, y: y + 1.5 * s, z, sx: 1.7 * s, sy: 1.5 * s, sz: 1.7 * s, color: pick(['#5f9440', '#6ea64a', '#4f8538', '#7cae4f']) });
+}
+// coconut palm: a slightly leaning trunk with drooping fronds at the top
+function queuePalm(x, z, s = 1) {
+  const h = (5 + rand() * 3) * s, rx = (rand() - 0.5) * 0.3, rz = (rand() - 0.5) * 0.3;
+  const top = new THREE.Vector3(0, h, 0).applyEuler(new THREE.Euler(rx, 0, rz));
+  treeItems.palmT.push({ x, y: 0, z, sx: 0.2 * s, sy: h, sz: 0.2 * s, rx, rz });
+  treeItems.palmC.push({ x: x + top.x, y: top.y, z: z + top.z, sx: s, sy: s, sz: s, ry: rand() * 6, color: pick(['#4e8a3a', '#5b9a42', '#467f33', '#3f7a2e']) });
+}
+const frondGeo = (() => {
+  const parts = [];
+  for (let i = 0; i < 7; i++) {   // flat leaves keep 6000 palms cheap
+    const g = new THREE.PlaneGeometry(2.4, 0.55).rotateX(-Math.PI / 2).translate(1.2, 0, 0);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-0.45 - (i % 2) * 0.25));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationY(i / 7 * Math.PI * 2));
+    parts.push(g);
+  }
+  parts.push(new THREE.OctahedronGeometry(0.38).translate(0, -0.1, 0));   // coconuts
+  return mergeGeometries(parts.map(g => g.toNonIndexed()));
+})();
+
+// ---------- map: water mask, banks, projection ----------
+const { mask: MK } = MAP;
+async function loadMask(M) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + M.png; });
+  const c = document.createElement('canvas'); c.width = M.w; c.height = M.h; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  return { M, img, data: g.getImageData(0, 0, M.w, M.h).data };
+}
+const SM = SOUTH.mask;
+const PM = PAPI.mask;
+const NORTH_MASK = await loadMask(MK), SOUTH_MASK = await loadMask(SM), PAPI_MASK = await loadMask(PM);
+const maskImg = NORTH_MASK.img;
+// the south data takes over from just above the barrage
+const inSouth = (x, z) => z >= SM.z0 && z < SM.z1 && x >= SM.x0 && x < SM.x1;
+// upriver region: everything north of the town map
+const inPapi = (x, z) => z >= PM.z0 && z < PM.z1 && x >= PM.x0 && x < PM.x1;
+function maskAt(x, z, ch) {
+  if (z < WARP.z0) [x, z] = unwarp(x, z);
+  const { M, data } = inSouth(x, z) ? SOUTH_MASK : inPapi(x, z) ? PAPI_MASK : NORTH_MASK;
+  const i = Math.floor((x - M.x0) / (M.x1 - M.x0) * M.w), j = Math.floor((z - M.z0) / (M.z1 - M.z0) * M.h);
+  if (i < 0 || j < 0 || i >= M.w || j >= M.h) return 0;
+  return data[(j * M.w + i) * 4 + ch];
+}
+const isWater = (x, z) => maskAt(x, z, 0) > 127;
+const isShore = (x, z) => maskAt(x, z, 1) > 100;      // water or sand bank
+function bankAt(arr, z) {
+  const k = (z - MAP.bank.z0) / MAP.bank.dz, i = Math.max(0, Math.min(arr.length - 2, Math.floor(k)));
+  const a = arr[i] ?? arr[i + 1], b = arr[i + 1] ?? arr[i];
+  return a + (b - a) * Math.min(1, Math.max(0, k - i));
+}
+const bankE = z => bankAt(MAP.bank.e, z);
+const Y = { water: 0.15, road: 0.22 };
+const MID = V2((MK.x0 + MK.x1) / 2, (MK.z0 + MK.z1) / 2);
+
+// ---------- spatial index for roads and rails ----------
+class SegIndex {
+  constructor(cell = 16) { this.cell = cell; this.map = new Map(); }
+  add(s) {
+    const c = this.cell, pad = (s.hw || 0) + 1;
+    for (let i = Math.floor((Math.min(s.ax, s.bx) - pad) / c); i <= Math.floor((Math.max(s.ax, s.bx) + pad) / c); i++)
+      for (let j = Math.floor((Math.min(s.az, s.bz) - pad) / c); j <= Math.floor((Math.max(s.az, s.bz) + pad) / c); j++) {
+        const k = i + ',' + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(s);
+      }
+  }
+  // nearest distance to a segment's edge (distance minus half-width), searching r cells around
+  near(x, z, r = 2) {
+    const c = this.cell, ci = Math.floor(x / c), cj = Math.floor(z / c);
+    let best = Infinity, bs = null;
+    const seen = new Set();
+    for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
+      const l = this.map.get(i + ',' + j); if (!l) continue;
+      for (const s of l) {
+        if (seen.has(s)) continue; seen.add(s);
+        const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz || 1e-9;
+        const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / L2));
+        const d = Math.hypot(x - (s.ax + t * dx), z - (s.az + t * dz)) - (s.hw || 0);
+        if (d < best) { best = d; bs = s; }
+      }
+    }
+    return { d: best, seg: bs };
+  }
+}
+const roadIdx = new SegIndex(), railIdx = new SegIndex();
+const ROAD_HW = [3.0, 2.5, 2.1];     // half-widths: primary/trunk, secondary, tertiary
+const LANE_OFF = [1.4, 1.15, 1.0];
+
+// ---------- ground: green countryside, town paved where the streets are ----------
+{
+  const W = 1024, H = Math.round(1024 * (MK.z1 - MK.z0) / (MK.x1 - MK.x0));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const sx = W / (MK.x1 - MK.x0), sz = H / (MK.z1 - MK.z0);
+  const px = x => (x - MK.x0) * sx, pz = z => (z - MK.z0) * sz;
+  g.fillStyle = '#a9c47f'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) {   // paddy fields
+    const x = MK.x0 + rand() * (MK.x1 - MK.x0), z = MK.z0 + rand() * (MK.z1 - MK.z0);
+    g.fillStyle = pick(['#9cc463', '#b4d277', '#8ab656', '#c9d98a']);
+    g.fillRect(px(x), pz(z), (10 + rand() * 22) * sx, (8 + rand() * 18) * sz);
+  }
+  // built-up area follows the street network on the east bank
+  g.filter = 'blur(6px)'; g.strokeStyle = '#ddd5c1'; g.lineCap = g.lineJoin = 'round';
+  for (const e of MAP.roads) {
+    if (e.p[0][0] < -40 && e.p.at(-1)[0] < -40) continue;
+    g.lineWidth = (e.c === 0 ? 60 : 46) * sx;
+    g.beginPath(); e.p.forEach(([x, z], i) => i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z))); g.stroke();
+  }
+  g.filter = 'none';
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(MK.x1 - MK.x0, MK.z1 - MK.z0), new THREE.MeshToonMaterial({ map: tex, gradientMap: gradient }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(MID.x, 0, MID.z); ground.receiveShadow = true; scene.add(ground);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), mat('#a9c47f'));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; scene.add(outer);
+}
+// Konaseema ground: bright paddy plots between darker coconut groves
+{
+  const W = 1024, H = Math.round(1024 * (SM.z1 - SM.z0) / (SM.x1 - SM.x0));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), sx = W / (SM.x1 - SM.x0), sz = H / (SM.z1 - SM.z0);
+  g.fillStyle = '#8fbf5a'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2200; i++) {
+    const x = rand() * W, z = rand() * H;
+    g.fillStyle = pick(['#9fd067', '#b2dc73', '#86b94f', '#a8d36b', '#c4e07e', '#6fa646']);
+    g.save(); g.translate(x, z); g.rotate((rand() - 0.5) * 0.3); g.fillRect(0, 0, (6 + rand() * 14) * sx, (4 + rand() * 9) * sz); g.restore();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SM.x1 - SM.x0, SM.z1 - SM.z0), new THREE.MeshToonMaterial({ map: tex, gradientMap: gradient }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set((SM.x0 + SM.x1) / 2, -0.02, (SM.z0 + SM.z1) / 2); ground.receiveShadow = true; scene.add(ground);
+}
+
+// ---------- the Godavari: traced from the OSM riverbank, islands included ----------
+const maskTex = new THREE.Texture(maskImg); maskTex.needsUpdate = true;
+const waterMat = new THREE.ShaderMaterial({
+  fog: true,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    uTime: { value: 0 }, uMask: { value: null }, uClip: { value: 1e9 }, uWarp: { value: 0 }, uBox: { value: new THREE.Vector4() },
+    uDeep: { value: new THREE.Color('#2f7f93') }, uShallow: { value: new THREE.Color('#7cc0c6') },
+    uFoam: { value: new THREE.Color('#e6f6f4') }, uSand: { value: new THREE.Color('#e8d6a8') },
+  }]),
+  vertexShader: `
+    #include <common>
+    #include <fog_pars_vertex>
+    varying vec2 vUv; varying vec3 vWorld;
+    void main() {
+      vUv = uv; vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `
+    #include <common>
+    #include <fog_pars_fragment>
+    uniform float uTime, uClip, uWarp; uniform vec4 uBox; uniform sampler2D uMask; uniform vec3 uDeep, uShallow, uFoam, uSand;
+    varying vec2 vUv; varying vec3 vWorld;
+    ${UNWARP_GLSL}
+    void main() {
+      if (vWorld.z > uClip) discard;
+      vec2 uv = vUv;
+      if (uWarp > 0.5) {           // tourist map: look the mask up at the real position
+        vec2 o = unwarp(vWorld.xz);
+        uv = vec2((o.x - uBox.x) / (uBox.y - uBox.x), 1.0 - (o.y - uBox.z) / (uBox.w - uBox.z));
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+      }
+      vec4 m = texture2D(uMask, uv);
+      if (m.g < 0.5) discard;
+      vec3 col;
+      if (m.r < 0.5) col = uSand;
+      else {
+        col = mix(uShallow, uDeep, smoothstep(0.55, 0.95, m.b));
+        float flow = vWorld.z * 0.30 - uTime * 1.2;
+        float w = sin(flow + sin(vWorld.x * 0.21 + uTime * 0.3) * 2.0) * sin(vWorld.x * 0.52 - vWorld.z * 0.08 + uTime * 0.4);
+        col = mix(col, uFoam, smoothstep(0.80, 0.93, w) * 0.5);
+        col = mix(col, uFoam, (1.0 - smoothstep(0.5, 0.62, m.r)) * 0.6);
+      }
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+});
+waterMat.uniforms.uMask.value = maskTex;
+const water = new THREE.Mesh(new THREE.PlaneGeometry(MK.x1 - MK.x0, MK.z1 - MK.z0), waterMat);
+water.rotation.x = -Math.PI / 2; water.position.set(MID.x, Y.water, MID.z); water.receiveShadow = true; scene.add(water);
+waterMat.uniforms.uClip.value = SM.z0;          // the south mask draws from here on
+const waterMats = [waterMat];
+{
+  const m = waterMat.clone(); m.uniforms.uClip.value = 1e9;
+  const t = new THREE.Texture(SOUTH_MASK.img); t.needsUpdate = true; m.uniforms.uMask.value = t;
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(SM.x1 - SM.x0, SM.z1 - SM.z0), m);
+  w.rotation.x = -Math.PI / 2; w.position.set((SM.x0 + SM.x1) / 2, Y.water, (SM.z0 + SM.z1) / 2); scene.add(w);
+  waterMats.push(m);
+}
+{
+  const m = waterMat.clone(); m.uniforms.uClip.value = 1e9;
+  const t = new THREE.Texture(PAPI_MASK.img); t.needsUpdate = true; m.uniforms.uMask.value = t;
+  m.uniforms.uWarp.value = 1; m.uniforms.uBox.value.set(PM.x0, PM.x1, PM.z0, PM.z1);
+  const B = WARP_BOX, w = new THREE.Mesh(new THREE.PlaneGeometry(B.x1 - B.x0, B.z1 - B.z0), m);
+  w.rotation.x = -Math.PI / 2; w.position.set((B.x0 + B.x1) / 2, Y.water, (B.z0 + B.z1) / 2); scene.add(w);
+  waterMats.push(m);
+}
+{
+  const plain = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000), new THREE.MeshToonMaterial({ color: '#a9c47f', gradientMap: gradient }));
+  plain.rotation.x = -Math.PI / 2; plain.position.set(-600, -0.4, -400); plain.receiveShadow = true; scene.add(plain);
+}
+// ---------- the Papikondalu hills: shaped from the named peaks in OSM ----------
+const HILL_X = 1.5;   // hills drawn 1.5x taller than real so the gorge reads at this scale
+const PEAKS = PEAKS_REAL.map(p => ({ x: p.x, z: p.z, h: (p.ele || 420) / 15 * HILL_X }));   // unmapped peaks ~420 m
+function hillHeight(wx, wz) {
+  if (wz >= WARP.z0) return 0;
+  const [x, z] = unwarp(wx, wz);
+  if (!inPapi(x, z)) return 0;
+  const edge = Math.min(1, (x - PM.x0) / 300, (PM.x1 - x) / 300, (z - PM.z0) / 300);   // hills fade out at the edge of the data
+  const hilly = Math.min(1, Math.max(0, (-z - 2450) / 450)) * xScale(z) * Math.max(0, edge);  // the plains give way to hills past Devipatnam (scaled with the gorge)
+  if (hilly <= 0) return 0;
+  let h = 0;
+  for (const p of PEAKS) {
+    const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
+    if (d2 < 250000) h = Math.max(h, p.h * Math.exp(-d2 / (2 * 120 * 120)));
+  }
+  h += (2.2 + Math.sin(x * 0.017) + Math.sin(z * 0.013 + x * 0.006) + Math.sin((x - z) * 0.031) * 0.5) * 4;
+  const wet = maskAt(wx, wz, 2) / 255;                                     // blurred water: banks slope down to the river
+  return Math.max(0, h * hilly * Math.max(0, 1 - wet * 1.4));
+}
+const groundY = (x, z) => z < WARP.z0 && !isWater(x, z) ? hillHeight(x, z) : 0;
+{
+  const B = WARP_BOX, SEG = 8, nx = Math.round((B.x1 - B.x0) / SEG), nz = Math.round((B.z1 - B.z0) / SEG);
+  const g = new THREE.PlaneGeometry(B.x1 - B.x0, B.z1 - B.z0, nx, nz).rotateX(-Math.PI / 2).translate((B.x0 + B.x1) / 2, 0, (B.z0 + B.z1) / 2);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+  const LOW = new THREE.Color('#a9c47f'), FOREST = new THREE.Color('#4f7f3a'), DEEP = new THREE.Color('#3b6a2e'), ROCK = new THREE.Color('#8f8a6a');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = isWater(x, z) ? -1 : hillHeight(x, z);
+    pos.setY(i, h);
+    const n = (Math.sin(x * 0.013 + z * 0.004) + Math.sin(z * 0.011 - x * 0.006)) * 0.025;   // soft mottling
+    if (h < 2) c.copy(LOW).offsetHSL(0, 0, n); else if (h < 26) c.copy(FOREST).lerp(DEEP, h / 26).offsetHSL(0, 0, n); else c.copy(DEEP).lerp(ROCK, Math.min(1, (h - 26) / 22));
+    c.toArray(col, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const terrain = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradient }));
+  terrain.position.y = -0.03; terrain.receiveShadow = true; scene.add(terrain);   // receives shadows; casting them would cost a second pass over the whole valley
+}
+
+// ---------- labels ----------
+const labels = [];
+function label(text, pos, view, cls = '', max = 900) { labels.push({ text, pos, view, cls, max }); }
+const view = (x, z, dx, dy, dz, ty = 3) => ({ pos: [x + dx, Math.max(dy * 1.5, 24), z + dz], target: [x, ty, z] });
+
+// ---------- roads (the real OSM street network) ----------
+const NODES = MAP.nodes + SOUTH.nodes;
+const ROADS = MAP.roads.concat(SOUTH.roads.map(r => ({ ...r, a: r.a + MAP.nodes, b: r.b + MAP.nodes })));
+const nodeEdges = Array.from({ length: NODES }, () => []);
+const edges = ROADS.map((r, k) => {
+  const pts = r.p.map(([x, z], i) => ({ x, z, h: r.h[i] }));
+  // long road crossings of the river that OSM doesn't tag as our bridges (the NH-16 four-lane bridge): lift onto a deck
+  const wet = pts.filter(p => isWater(p.x, p.z)).length;
+  if (!r.br && wet >= 3 && wet / pts.length > 0.4) {
+    r.br = 2;
+    let acc = 0; const total = pts.reduce((a, p, i) => i ? a + dist2(p.x, p.z, pts[i - 1].x, pts[i - 1].z) : 0, 0);
+    pts.forEach((p, i) => { if (i) acc += dist2(p.x, p.z, pts[i - 1].x, pts[i - 1].z); p.h = 5 * Math.min(1, acc / 18, (total - acc) / 18); });
+  }
+  // shorter crossings of canals and river channels: resample the road and lift those stretches onto small bridges
+  if (!r.br && r.h.every(h => h === 0)) {
+    const STEP = 2, dense = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(dist2(a.x, a.z, b.x, b.z) / STEP));
+      for (let j = i === 1 ? 0 : 1; j <= n; j++) dense.push({ x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n, h: 0 });
+    }
+    const wet = dense.map(p => isWater(p.x, p.z));
+    if (wet.some(Boolean)) {
+      for (let i = 0; i < dense.length;) {
+        if (!wet[i]) { i++; continue; }
+        let j = i; while (j + 1 < dense.length && wet[j + 1]) j++;
+        const deck = (j - i + 1) * STEP > 20 ? 3.2 : 1.6, ramp = Math.ceil(deck * 3 / STEP);
+        for (let k = Math.max(0, i - ramp); k <= Math.min(dense.length - 1, j + ramp); k++) {
+          const d = k < i ? i - k : k > j ? k - j : 0;
+          dense[k].h = Math.max(dense[k].h, deck * (1 - d / (ramp + 1)));
+        }
+        i = j + 1;
+      }
+      dense[0].h = dense.at(-1).h = 0;          // junctions stay at ground level
+      pts.splice(0, pts.length, ...dense);
+      r.br = 3;
+    }
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist2(pts[i - 1].x, pts[i - 1].z, pts[i].x, pts[i].z));
+  const e = { k, a: r.a, b: r.b, c: r.c, br: r.br, pts, cum, L: cum.at(-1), cars: [] };
+  nodeEdges[r.a].push(e); nodeEdges[r.b].push(e);
+  for (let i = 1; i < pts.length; i++) roadIdx.add({ ax: pts[i - 1].x, az: pts[i - 1].z, bx: pts[i].x, bz: pts[i].z, hw: ROAD_HW[r.c], edge: e, elevated: Math.max(pts[i - 1].h, pts[i].h) > 0.5 });
+  return e;
+});
+{
+  const k = new Kit();
+  const ROAD = ['#55595c', '#5c6063', '#64686b'];
+  for (const e of edges) {
+    const w = ROAD_HW[e.c] * 2, col = ROAD[e.c];
+    for (let i = 1; i < e.pts.length; i++) {
+      const a = e.pts[i - 1], b = e.pts[i];
+      k.strip(a.x, Y.road + a.h - 0.1, a.z, b.x, Y.road + b.h - 0.1, b.z, w, e.br || a.h > 0.5 ? 0.6 : 0.2, col);
+      if (e.c === 0 && !(a.h > 0.5)) {   // centre dashes on main roads
+        const L = dist2(a.x, a.z, b.x, b.z);
+        for (let t = 2; t < L - 1; t += 5) {
+          const f = t / L, f2 = Math.min(1, (t + 2) / L);
+          k.strip(a.x + (b.x - a.x) * f, Y.road + 0.02, a.z + (b.z - a.z) * f, a.x + (b.x - a.x) * f2, Y.road + 0.02, a.z + (b.z - a.z) * f2, 0.22, 0.04, '#f4efe1');
+        }
+      }
+      if (a.h > 1.2 && !isWater(a.x, a.z)) k.box(1, a.h, 1, '#a39d90', a.x, a.h / 2, a.z);   // pillars under approaches
+      if (e.br >= 2) {   // piers under the bridges
+        const L = dist2(a.x, a.z, b.x, b.z);
+        for (let t = 0; t < L; t += 9) {
+          const x = a.x + (b.x - a.x) * t / L, z = a.z + (b.z - a.z) * t / L, h = a.h + (b.h - a.h) * t / L;
+          if (h > 1) k.box(1.4, h, 3.6, '#b4b1a9', x, h / 2, z);
+        }
+      }
+    }
+    for (const p of e.br === 3 ? [e.pts[0], e.pts.at(-1)] : e.pts) k.cyl(ROAD_HW[e.c], ROAD_HW[e.c], 0.2, col, p.x, Y.road + p.h - 0.1, p.z, 12);
+  }
+  k.build(scene, false);
+}
+function edgePos(e, s) {
+  s = Math.max(0, Math.min(e.L, s));
+  let i = 1; while (i < e.cum.length - 1 && e.cum[i] < s) i++;
+  const a = e.pts[i - 1], b = e.pts[i], seg = e.cum[i] - e.cum[i - 1] || 1e-9, f = (s - e.cum[i - 1]) / seg;
+  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, h: a.h + (b.h - a.h) * f, dx: (b.x - a.x) / seg, dz: (b.z - a.z) / seg };
+}
+
+// ---------- railways ----------
+// Havelock really runs ~55 m downstream of the arch bridge, with Pushkar Ghat on the bank between them.
+// It's drawn ~270 m further south so the (oversized) bridges leave room for the ghat in between.
+const HAV_SHIFT = 18;
+const ARCH = MAP.arch.map(([x, z]) => V2(x, z)), HAV = MAP.havelock.map(([x, z]) => V2(x, z + HAV_SHIFT));
+const RR = MAP.roadRail.map(([x, z]) => V2(x, z));
+const ARCH_DECK = 8, RR_RAIL = 3.6, RR_DECK = 9;
+// rail height: on a bridge deck, ramping down along the embankment beyond each end
+const railBridges = [
+  { a: ARCH[0], b: ARCH[1], h: ARCH_DECK, ramp: 45 },
+  { a: RR[0], b: RR[1], h: RR_RAIL, ramp: 22 },
+];
+function railHeight(x, z) {
+  let best = 0;
+  for (const B of railBridges) {
+    const dx = B.b.x - B.a.x, dz = B.b.z - B.a.z, L2 = dx * dx + dz * dz;
+    const t = ((x - B.a.x) * dx + (z - B.a.z) * dz) / L2;
+    const perp = Math.abs((x - B.a.x) * dz - (z - B.a.z) * dx) / Math.sqrt(L2);
+    if (t >= 0 && t <= 1 && perp < 5) return B.h;
+    const de = Math.min(dist2(x, z, B.a.x, B.a.z), dist2(x, z, B.b.x, B.b.z));
+    if (de < B.ramp) best = Math.max(best, B.h * (1 - de / B.ramp));
+  }
+  return best;
+}
+{
+  const k = new Kit();
+  for (const line of MAP.rails) {
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1], [bx, bz] = line[i];
+      const L = dist2(ax, az, bx, bz), n = Math.max(1, Math.ceil(L / 4));
+      for (let j = 0; j < n; j++) {     // subdivide so ramps follow the embankment profile
+        const x0 = ax + (bx - ax) * j / n, z0 = az + (bz - az) * j / n, x1 = ax + (bx - ax) * (j + 1) / n, z1 = az + (bz - az) * (j + 1) / n;
+        const h0 = railHeight(x0, z0), h1 = railHeight(x1, z1);
+        if (isWater((x0 + x1) / 2, (z0 + z1) / 2) && Math.max(h0, h1) > 2) continue;   // the bridge carries it
+        k.strip(x0, h0 + 0.12, z0, x1, h1 + 0.12, z1, 2.6, 0.25, '#8d8070');
+        if ((h0 + h1) / 2 > 0.6) k.strip(x0, (h0 + h1) / 4, z0, x1, (h0 + h1) / 4, z1, 6, (h0 + h1) / 2, '#b9a586');
+        const nx = -(z1 - z0) / (L / n), nz = (x1 - x0) / (L / n);
+        for (const o of [-0.7, 0.7]) k.strip(x0 + nx * o, h0 + 0.3, z0 + nz * o, x1 + nx * o, h1 + 0.3, z1 + nz * o, 0.14, 0.14, '#5c5c5c');
+      }
+      railIdx.add({ ax, az, bx, bz, hw: 2 });
+    }
+  }
+  k.build();
+}
+
+// ---------- bridges, built along local +x and placed on their real alignment ----------
+function placed(W, E) {
+  const g = new THREE.Group();
+  g.position.set(W.x, 0, W.z);
+  g.rotation.y = -Math.atan2(E.z - W.z, E.x - W.x);
+  scene.add(g);
+  return { g, L: dist2(W.x, W.z, E.x, E.z) };
+}
+
+// Godavari Arch Bridge (1997): bowstring arches above the deck, 24 hangers per span
+function archBridge(W, E) {
+  const { g, L } = placed(W, E), k = new Kit(), deck = ARCH_DECK, rise = 4.8;
+  const n = Math.round(L / 14.2), s = L / n;
+  const C = '#c9c9c3', PIER = '#b4b1a9', STAIN = '#8e8576', MAST = '#7a7f84';
+  for (let i = 0; i <= n; i++) {
+    const px = s * i, ph = deck - 1.5;
+    k.box(3.0, ph, 7.6, PIER, px, ph / 2, 0);
+    k.box(3.3, 1.8, 7.9, STAIN, px, 0.9, 0);
+    k.box(3.6, 0.6, 8.4, '#c6bfb2', px, ph - 0.1, 0);
+    k.box(0.2, 5.0, 0.2, MAST, px, deck + 2.5, 3.3);
+    k.box(0.12, 0.12, 3.4, MAST, px, deck + 3.6, 1.6);
+  }
+  for (let i = 0; i < n; i++) {
+    const cx = s * (i + 0.5), Ls = s - 0.35, half = Ls / 2 - 0.3;
+    k.box(Ls, 1.5, 4.4, C, cx, deck - 0.75, 0);
+    k.box(Ls, 0.18, 6.2, '#dad6cc', cx, deck - 0.09, 0);
+    for (const dz of [-3.05, 3.05]) {
+      k.box(Ls, 0.07, 0.07, '#8b8f93', cx, deck + 0.8, dz);
+      for (let p = -Ls / 2 + 0.4; p <= Ls / 2; p += 1.6) k.box(0.07, 0.8, 0.07, '#8b8f93', cx + p, deck + 0.4, dz);
+    }
+    for (const dz of [-2.3, 2.3]) {
+      const pts = [];
+      for (let j = 0; j <= 16; j++) { const t = -1 + j / 8; pts.push(new THREE.Vector3(cx + t * half, deck + rise * (1 - t * t), dz)); }
+      k.tube(pts, 0.34, C);
+      for (let h = 0; h < 12; h++) {
+        const t = -1 + (h + 0.5) / 6, hh = rise * (1 - t * t);
+        k.box(0.07, hh, 0.07, '#9a9a96', cx + t * half, deck + hh / 2, dz);
+      }
+    }
+    for (const t of [-0.42, 0, 0.42]) k.box(0.4, 0.5, 4.6, C, cx + t * half, deck + rise * (1 - t * t), 0);
+  }
+  for (const dz of [-0.75, 0.75]) k.box(L, 0.15, 0.15, '#6d6d6d', L / 2, deck + 0.08, dz);
+  k.box(L, 0.04, 0.04, '#333', L / 2, deck + 3.4, 0);
+  k.build(g);
+}
+archBridge(ARCH[0], ARCH[1]);
+const mid = (A, f = 0.5) => V2(A[0].x + (A[1].x - A[0].x) * f, A[0].z + (A[1].z - A[0].z) * f);
+{ const m = mid(ARCH, 0.82); label('Godavari Arch Bridge', new THREE.Vector3(m.x, 17, m.z), view(m.x, m.z, 50, 26, -60, 6)); }
+
+// Havelock Bridge (1900, decommissioned 1997): steel through-trusses on sandstone piers, now a pipeline
+function havelock(W, E) {
+  const { g, L } = placed(W, E), k = new Kit(), deck = 7, h = 3.2;
+  const n = Math.round(L / 7.1), s = L / n;
+  const ST = '#b59c77', DARK = '#9c8461', STEEL = '#4a5157';
+  for (let i = 0; i <= n; i++) {
+    const px = s * i;
+    k.box(2.9, 1.6, 6.4, '#8a7558', px, 0.8, 0);
+    k.box(2.3, deck - 0.2, 5.6, ST, px, (deck - 0.2) / 2, 0);
+    for (let y = 2.2; y < deck - 1; y += 1.5) k.box(2.36, 0.1, 5.66, DARK, px, y, 0);
+    k.box(2.7, 0.45, 6.0, DARK, px, deck - 0.25, 0);
+  }
+  for (let i = 0; i < n; i++) {
+    const cx = s * (i + 0.5), Ls = s - 0.5, Pn = 6, p = Ls / Pn, xa = cx - Ls / 2, yb = deck + 0.2, yt = deck + h;
+    k.box(Ls, 0.3, 4.0, '#3d4247', cx, deck + 0.1, 0);
+    for (const dz of [-2.1, 2.1]) {
+      const V = (x, y) => new THREE.Vector3(x, y, dz);
+      k.beam(V(xa, yb), V(xa + Ls, yb), 0.32, STEEL);
+      k.beam(V(xa + p, yt), V(xa + Ls - p, yt), 0.32, STEEL);
+      k.beam(V(xa, yb), V(xa + p, yt), 0.3, STEEL);
+      k.beam(V(xa + Ls, yb), V(xa + Ls - p, yt), 0.3, STEEL);
+      for (let j = 1; j < Pn; j++) k.beam(V(xa + j * p, yb), V(xa + j * p, yt), 0.18, STEEL);
+      for (let j = 1; j < Pn - 1; j++) {
+        if (j < Pn / 2) k.beam(V(xa + j * p, yt), V(xa + (j + 1) * p, yb), 0.14, STEEL);
+        else k.beam(V(xa + (j + 1) * p, yt), V(xa + j * p, yb), 0.14, STEEL);
+      }
+    }
+    for (let j = 1; j < Pn; j++) k.box(0.16, 0.16, 4.2, STEEL, xa + j * p, yt, 0);
+  }
+  k.cyl(0.38, 0.38, L + 20, '#6f7f86', L / 2, deck + 0.75, 1.1, 12, Math.PI / 2);
+  k.box(12, deck, 7, '#b9a586', L + 6, deck / 2, 0);
+  k.box(12, deck, 7, '#b9a586', -6, deck / 2, 0);
+  k.build(g);
+}
+havelock(HAV[0], HAV[1]);
+{ const m = mid(HAV, 0.3); label('Havelock Bridge', new THREE.Vector3(m.x, 13, m.z), view(m.x, m.z, -30, 22, 60, 5)); }
+
+// Road-cum-rail bridge (1974): rail inside a silver Warren truss, the road on top
+function roadRailBridge(W, E) {
+  const { g, L } = placed(W, E), k = new Kit(), R = RR_RAIL, Hh = RR_DECK - 0.6 - RR_RAIL, deck = RR_DECK;
+  const n = Math.round(L / 14.2), s = L / n, lampsLocal = [];
+  const T = '#c4c8c5', PIER = '#bdb6a8', KERB = '#d6d1c6', LAMP = '#8b9096';
+  for (let i = 0; i <= n; i++) {
+    const px = s * i, ch = R - 0.95;
+    for (const dx of [-1.4, 1.4]) { k.cyl(1.0, 1.05, ch, PIER, px + dx, ch / 2, 0, 16); k.cyl(1.15, 1.15, 1.4, '#8e8576', px + dx, 0.7, 0, 16); }
+    k.box(5.2, 0.6, 8.2, '#c9c2b4', px, R - 0.65, 0);
+  }
+  for (let i = 0; i < n; i++) {
+    const cx = s * (i + 0.5), Ls = s - 0.3, Pn = 8, p = Ls / Pn, xa = cx - Ls / 2, yb = R - 0.15, yt = R + Hh;
+    for (const dz of [-3.5, 3.5]) {
+      const V = (x, y) => new THREE.Vector3(x, y, dz);
+      k.beam(V(xa, yb), V(xa + Ls, yb), 0.42, T);
+      k.beam(V(xa, yt), V(xa + Ls, yt), 0.42, T);
+      for (let j = 0; j <= Pn; j++) k.beam(V(xa + j * p, yb), V(xa + j * p, yt), 0.2, T);
+      for (let j = 0; j < Pn; j++) {
+        if (j % 2 === 0) k.beam(V(xa + j * p, yb), V(xa + (j + 1) * p, yt), 0.24, T);
+        else k.beam(V(xa + j * p, yt), V(xa + (j + 1) * p, yb), 0.24, T);
+      }
+    }
+    k.box(Ls, 0.3, 7, '#6b7178', cx, R - 0.3, 0);
+    k.box(s, 0.6, 9.4, '#62676b', cx, deck - 0.3, 0);
+    for (const dz of [-4.5, 4.5]) k.box(s, 0.55, 0.35, KERB, cx, deck + 0.27, dz);
+    for (const [f, side] of [[0.25, -1], [0.75, 1]]) {
+      const lx = xa + f * Ls, lz = side * 4.5;
+      k.box(0.12, 3.4, 0.12, LAMP, lx, deck + 1.7, lz);
+      k.box(0.08, 0.08, 1.1, LAMP, lx, deck + 3.4, lz - side * 0.55);
+      k.box(0.3, 0.12, 0.5, '#f3eed8', lx, deck + 3.33, lz - side * 1.0);
+      lampsLocal.push(new THREE.Vector3(lx, deck + 3.2, lz - side * 1.0));
+    }
+  }
+  for (const dz of [-0.75, 0.75]) k.box(L, 0.12, 0.12, '#555', L / 2, R - 0.08, dz);
+  k.box(3, R, 8.4, PIER, L + 1.5, R / 2, 0);
+  k.box(3, R, 8.4, PIER, -1.5, R / 2, 0);
+  k.build(g);
+  g.updateMatrixWorld(true);
+  for (const v of lampsLocal) NIGHT.lamps.push(g.localToWorld(v));
+}
+roadRailBridge(RR[0], RR[1]);
+{ const m = mid(RR, 0.8); label('Road-cum-Rail Bridge', new THREE.Vector3(m.x, 15, m.z), view(m.x, m.z, 40, 22, 60, 6)); }
+
+{ const e = edges.find(e => e.br === 2); if (e) { const p = edgePos(e, e.L * 0.6); label('Godavari Four-Lane Bridge (NH-16)', new THREE.Vector3(p.x, 11, p.z), view(p.x, p.z, 40, 22, 50, 4)); } }
+
+// Dowleswaram Barrage (Sir Arthur Cotton), downstream: gates only where there is water
+{
+  const B = MAP.barrage.map(([x, z]) => V2(x, z)), { g, L } = placed(B[1], B[0]), k = new Kit();
+  const ang = -g.rotation.y;
+  for (let x = 0; x < L; x += 3.2) {
+    const wx = B[1].x + Math.cos(ang) * x, wz = B[1].z + Math.sin(ang) * x;
+    if (!isShore(wx, wz)) continue;
+    k.box(3.2, 1.6, 4, '#c9c2b2', x + 1.6, 0.8, 0);
+    k.box(0.8, 3.6, 4.4, '#b2ab9b', x, 1.8, 0);
+    k.box(2.2, 1.5, 0.3, '#6f7c86', x + 1.6, 2.2, -1.6);
+    k.box(3.2, 0.4, 4.6, '#9d978a', x + 1.6, 3.8, 0);
+  }
+  k.build(g);
+  const m = mid(B, 0.25);
+  label('Dowleswaram Barrage', new THREE.Vector3(m.x, 8, m.z), view(m.x, m.z, 60, 34, 60, 2));
+}
+
+// ---------- finding room for landmarks next to the real streets ----------
+const reserved = [];
+const reserve = (x, z, r) => reserved.push({ x, z, r });
+const isReserved = (x, z, pad = 0) => reserved.some(r => dist2(x, z, r.x, r.z) < r.r + pad);
+function roomAt(x, z, r) {
+  if (isReserved(x, z, r)) return false;
+  for (let a = 0; a < 8; a++) {
+    const px = x + Math.cos(a * Math.PI / 4) * r, pz = z + Math.sin(a * Math.PI / 4) * r;
+    if (isShore(px, pz)) return false;
+  }
+  return roadIdx.near(x, z).d > r * 0.85 && railIdx.near(x, z).d > r * 0.85;
+}
+// spiral out from the real coordinate until the footprint fits between streets
+function findSpot(x, z, r, maxR = 40) {
+  if (roomAt(x, z, r)) return V2(x, z);
+  for (let d = 2; d <= maxR; d += 1.5)
+    for (let a = 0; a < 16; a++) {
+      const px = x + Math.cos(a * Math.PI / 8) * d, pz = z + Math.sin(a * Math.PI / 8) * d;
+      if (roomAt(px, pz, r)) return V2(px, pz);
+    }
+  return V2(x, z);
+}
+// angle that turns a group's local +x toward the nearest road
+function faceRoad(x, z) {
+  const { seg } = roadIdx.near(x, z, 3);
+  if (!seg) return 0;
+  const dx = seg.bx - seg.ax, dz = seg.bz - seg.az, L2 = dx * dx + dz * dz;
+  const t = Math.max(0, Math.min(1, ((x - seg.ax) * dx + (z - seg.az) * dz) / L2));
+  return -Math.atan2(seg.az + t * dz - z, seg.ax + t * dx - x);
+}
+function signTexture(lines, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 160);
+  g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 60px ui-sans-serif, system-ui, sans-serif'; g.fillText(lines[0], 256, 62, 480);
+  g.font = 'bold 36px ui-sans-serif, system-ui, sans-serif'; g.fillText(lines[1], 256, 120, 480);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+// ---------- ghats ----------
+const mooredBoats = [];
+// steps from the bank down into the water, built facing west (water on -x)
+function ghatBase(zc, len, steps, plazaW, plaza, stone) {
+  const edge = bankE(zc);
+  box(plazaW, 0.8, len, plaza, edge + plazaW / 2, 0.4, zc);
+  for (let k = 0; k < steps; k++) {
+    const top = 0.8 - k * 0.18;
+    box(1.3, top + 0.6, len - k * 0.4, k % 2 ? stone : shade(stone, 0.93), edge - 0.65 - k * 1.3, (top - 0.6) / 2, zc, scene, false);
+  }
+  reserve(edge + plazaW / 2, zc, Math.max(plazaW, len) / 2 + 1);
+  return { edge, foot: edge - steps * 1.3 };
+}
+function mooring(foot, zc, n) {
+  for (let i = 0; i < n; i++) mooredBoats.push({ x: foot - 3.4, z: zc + (i - (n - 1) / 2) * 2.1, ry: (rand() - 0.5) * 0.25 });
+}
+
+// Pushkar Ghat: on the east bank between the Arch Bridge and Havelock Bridge
+function pushkarGhat(zc, len) {
+  const pw = 12;
+  const { edge, foot } = ghatBase(zc, len, 8, pw, '#ecdcbc', '#d9c49c');
+  const gx = edge + pw - 0.8;
+  for (const dz of [-3.2, 3.2]) { box(1.4, 6, 1.4, '#f3e3c3', gx, 3.8, zc + dz); box(1.8, 0.6, 1.8, '#d9822b', gx, 7.0, zc + dz); }
+  box(1.4, 1.2, 7.8, '#f3e3c3', gx, 6.6, zc); box(1.5, 0.5, 8.2, '#d9822b', gx, 7.4, zc); dome(1.2, '#d9822b', gx, 7.6, zc);
+  for (let i = 0; i < 4; i++) {
+    const sz = zc - len / 2 + 3 + i * (len - 6) / 3, sx = edge + 2.6;
+    box(2.4, 2.4, 2.4, '#fbf6ea', sx, 2.0, sz); dome(1.15, i % 2 ? '#d9822b' : '#e9b949', sx, 3.2, sz, scene, 1.3);
+  }
+  box(4, 0.5, 8, '#efe4cc', edge - 1.4, 0.9, zc);
+  for (let i = -2; i <= 2; i++) { box(0.15, 2.6, 0.15, '#c9962b', edge - 1.4, 2.4, zc + i * 1.6); dome(0.35, '#f2c94c', edge - 1.4, 3.7, zc + i * 1.6); }
+  mooring(foot, zc, 4);
+  nightLight(edge - 1.4, 5, zc, '#ffb04a', 60, 50);   // the evening harathi
+  label('Pushkar Ghat', new THREE.Vector3(edge + 4, 10, zc), view(edge + 6, zc, -62, 30, -16, 0));
+}
+
+// Kotilingala Ghat with the Sri Uma Kotilingeswara temple
+function kotilingalaGhat(zc, temple) {
+  const len = 24, pw = 10;
+  const { edge, foot } = ghatBase(zc, len, 7, pw, '#d8ccb6', '#b9ad98');
+  const lx = edge + 3, lz = zc + 5;
+  box(4, 0.8, 4, '#efe4cc', lx, 1.2, lz); box(2.6, 0.6, 2.6, '#3a3a3a', lx, 1.9, lz);
+  const ling = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.2, 16), mat('#2b2b2b')); ling.position.set(lx, 3.3, lz); ling.castShadow = true; scene.add(ling);
+  dome(0.75, '#2b2b2b', lx, 4.4, lz);
+  box(1.8, 0.9, 0.9, '#e8e2d4', lx + 3.2, 1.9, lz); box(0.6, 0.6, 0.6, '#e8e2d4', lx + 2.3, 2.4, lz);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) {
+    const sx = edge + 0.6 + r * 1.1, sz = zc - len / 2 + 1.5 + i * 1.2;
+    if (sz > lz - 3) continue;
+    box(0.7, 0.3, 0.7, '#efe4cc', sx, 0.95, sz); dome(0.22, '#2b2b2b', sx, 1.1, sz, scene, 1.6);
+  }
+  // the temple at its mapped position: striped compound wall and a stepped tower
+  const T = findSpot(temple.x, temple.z, 7);
+  reserve(T.x, T.z, 7.5);
+  const g = new THREE.Group(); g.position.set(T.x, 0, T.z); scene.add(g);
+  for (let i = 0; i < 12; i++) {
+    const c = i % 2 ? '#fbf6ea' : '#c0392b', u = -5 + (i + 0.5) * 10 / 12;
+    box(10 / 12, 1.8, 0.4, c, u, 0.9, -5, g); box(10 / 12, 1.8, 0.4, c, u, 0.9, 5, g);
+    box(0.4, 1.8, 10 / 12, c, -5, 0.9, u, g); box(0.4, 1.8, 10 / 12, c, 5, 0.9, u, g);
+  }
+  box(5, 3, 5, '#f3e6cc', 0, 1.5, 0, g);
+  let y = 3;
+  [[4.4, 1.4], [3.6, 1.3], [2.8, 1.2], [2.0, 1.1]].forEach(([w, h], i) => { box(w, h, w, i % 2 ? '#e3a35a' : '#f0c27b', 0, y + h / 2, 0, g); y += h; });
+  dome(0.9, '#e3a35a', 0, y, 0, g);
+  mooring(foot, zc - 7, 4);
+  nightLight(lx, 6, lz, '#ffb35c', 30); nightLight(T.x, 10, T.z, '#ffc27a', 30);
+  label('Kotilingala Ghat', new THREE.Vector3(edge + 3, 10, zc), view(edge + 3, zc, -34, 20, -30, 2));
+  label('Kotilingeswara Temple', new THREE.Vector3(T.x, 13, T.z), view(T.x, T.z, 30, 20, 26, 3));
+}
+
+// a simpler ghat: steps and a small shrine
+function plainGhat(zc, name, len = 16) {
+  const { edge } = ghatBase(zc, len, 6, 7, '#e6d8bc', '#d2c09c');
+  box(2.4, 2.4, 2.4, '#fbf6ea', edge + 3.5, 2.0, zc); dome(1.1, '#e9b949', edge + 3.5, 3.2, zc, scene, 1.3);
+  label(name, new THREE.Vector3(edge + 2, 7, zc), view(edge + 2, zc, -30, 16, 28, 2));
+  return edge;
+}
+
+const POI = Object.fromEntries(Object.entries(MAP.poi).map(([k, [x, z]]) => [k, V2(x, z)]));
+// Pushkar Ghat fills the bank between the two bridges' east ends, clear of both decks
+const PUSHKAR = (() => {
+  const north = ARCH[1].z + 4.6, south = HAV[1].z - 4;
+  return { z: (north + south) / 2, len: Math.min(16, south - north) };
+})();
+pushkarGhat(PUSHKAR.z, PUSHKAR.len);
+kotilingalaGhat(POI.kotilingeswara.z, POI.kotilingeswara);
+plainGhat(POI.saraswathi.z, 'Saraswathi Ghat');
+const gowthamiEdge = plainGhat(POI.gowthami.z, 'Gowthami Ghat', 18);
+
+// ---------- temples, stations, Kotagummam, Rose Milk ----------
+// Sri Uma Markandeyeswara temple: on the bund road beside Pushkar Ghat
+function markandeyaTemple(at) {
+  const S = findSpot(at.x, at.z, 9, 30); reserve(S.x, S.z, 10);
+  const g = new THREE.Group(); g.position.set(S.x, 0, S.z); g.rotation.y = faceRoad(S.x, S.z); scene.add(g);
+  box(17, 1.4, 17, '#efe3c8', 0, 0.7, 0, g); box(16, 1.5, 16, '#e3dccb', 0, 0.75, 0, g, false);
+  const gx = 7.2;
+  let y = 0;
+  [[5, 3.4, 7.4], [4.3, 2, 6.2], [3.6, 1.8, 5.1], [2.9, 1.6, 4.1], [2.2, 1.4, 3.1], [1.6, 1.2, 2.2]].forEach(([w, h, d], i) => { box(w, h, d, i % 2 ? '#e9c98f' : '#f3dcae', gx, y + h / 2, 0, g); y += h; });
+  box(1.1, 1.0, 2.8, '#c9553c', gx, y + 0.5, 0, g);
+  for (const dz of [-1, 0, 1]) { const k = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.9, 8), mat('#e0a82e')); k.position.set(gx, y + 1.45, dz); g.add(k); }
+  box(5.6, 3.4, 5.6, '#f3e6cc', -2.5, 1.7, 0, g);
+  const v = new THREE.Mesh(new THREE.ConeGeometry(3, 5, 4), mat('#ecd3a0')); v.rotation.y = Math.PI / 4; v.position.set(-2.5, 5.9, 0); v.castShadow = true; g.add(v);
+  box(4.6, 2.2, 6.4, '#f6efdf', 2.8, 1.1, 0, g);
+  nightLight(S.x, 12, S.z, '#ffc27a', 35);
+  label('Sri Markandeya Temple', new THREE.Vector3(S.x, 15, S.z), view(S.x, S.z, 34, 24, 28, 4));
+}
+markandeyaTemple(V2(bankE(PUSHKAR.z) + 22, PUSHKAR.z));
+
+// ISKCON at Gowthami Ghat, facing the river
+function iskcon(near) {
+  const S = findSpot(near.x, near.z, 9, 30); reserve(S.x, S.z, 10);
+  const g = new THREE.Group();
+  box(24, 1, 24, '#d9d2c0', 0, 0.5, 0, g); box(18, 1.2, 14, '#f7f4ec', 0, 1.6, 0, g);
+  box(16, 7, 12, '#fbfaf5', 0, 5.7, 0, g); box(16.6, 0.6, 12.6, '#e9a23b', 0, 9.4, 0, g);
+  [[-5, 3.2], [0, 4.2], [5, 3.2]].forEach(([dx, r]) => {
+    box(r * 1.5, 1.6, r * 1.5, '#fbfaf5', dx, 10.5, 0, g); dome(r, '#fbfaf5', dx, 11.3, 0, g, 1.4);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.4, 10), mat('#e0a82e')); fin.position.set(dx, 11.3 + r * 1.4 + 1, 0); g.add(fin);
+  });
+  for (let i = -3; i <= 3; i++) box(0.6, 6, 0.6, '#f0e9d8', i * 2.4, 5.2, 6.6, g);
+  g.rotation.y = -Math.PI / 2; g.scale.setScalar(0.68); g.position.set(S.x, 0, S.z); scene.add(g);
+  nightLight(S.x, 14, S.z, '#ffd9a0', 45, 55);
+  label('ISKCON Temple', new THREE.Vector3(S.x, 15, S.z), view(S.x, S.z, -20, 24, 40, 4));
+}
+iskcon(V2(gowthamiEdge + 14, POI.gowthami.z));
+
+// railway stations along the real track
+function station(at, name, len, platforms, big) {
+  const { seg } = railIdx.near(at.x, at.z, 3);
+  const ang = Math.atan2(seg.bz - seg.az, seg.bx - seg.ax);
+  const dx = seg.bx - seg.ax, dz = seg.bz - seg.az, L2 = dx * dx + dz * dz;
+  const t = Math.max(0, Math.min(1, ((at.x - seg.ax) * dx + (at.z - seg.az) * dz) / L2));
+  const cx = seg.ax + t * dx, cz = seg.az + t * dz, h = railHeight(cx, cz);
+  const g = new THREE.Group(); g.position.set(cx, h, cz); g.rotation.y = -ang; scene.add(g);
+  for (let p = 0; p < platforms; p++) {
+    const off = 2.6 + p * 5;
+    box(len, 0.9, 2.4, '#d9d1c1', 0, 0.45, off, g);
+    for (let x = -len / 2 + 3; x < len / 2; x += 6) box(0.18, 2.6, 0.18, '#6d6d6d', x, 2.1, off);
+    box(len - 2, 0.15, 2.8, '#b5473a', 0, 3.4, off);
+  }
+  const bz = 2.6 + platforms * 5 + (big ? 4.5 : 2.5);
+  box(big ? 26 : 12, big ? 6 : 3.6, big ? 8 : 4.5, '#efe3c8', 0, (big ? 6 : 3.6) / 2, bz, g);
+  box(big ? 27 : 12.8, 0.6, big ? 9 : 5.2, '#b5473a', 0, big ? 6.3 : 3.9, bz, g);
+  if (big) { box(6, 3, 6, '#efe3c8', 0, 7.8, bz, g); dome(2.2, '#b5473a', 0, 9.3, bz, g); }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(big ? 12 : 8, 1.4), new THREE.MeshBasicMaterial({ map: signTexture([name.toUpperCase(), big ? 'రాజమండ్రి' : 'గోదావరి'], '#f6d32d', '#1f2a2e') }));
+  sign.position.set(0, big ? 4.6 : 2.6, bz + (big ? 4.05 : 2.3)); g.add(sign);
+  const world = new THREE.Vector3(0, 0, bz); g.localToWorld(world);
+  reserve(cx, cz, 6); reserve(world.x, world.z, big ? 16 : 8);
+  nightLight(world.x, 9, world.z, '#e8f0ff', big ? 45 : 25);
+  label(name + ' Railway Station', new THREE.Vector3(world.x, 14, world.z), view(world.x, world.z, 30, 26, 36, 3));
+}
+station(POI.godavariStn, 'Godavari', 30, 1, false);
+station(POI.rjyStn, 'Rajahmundry', 60, 3, true);
+
+// Kotagummam: the old fort-gate junction at the head of Main Road, by Pushkar Ghat
+{
+  const K = POI.kotagummam;
+  const { seg } = roadIdx.near(K.x, K.z + 4, 2);
+  const ang = Math.atan2(seg.bz - seg.az, seg.bx - seg.ax);
+  const g = new THREE.Group(); g.position.set(K.x, 0, K.z + 4); g.rotation.y = -ang + Math.PI / 2; scene.add(g);
+  const STONE = '#c9a27a', DARK = '#a37f5c';
+  for (const s of [-1, 1]) {   // bastions either side of the road, the arch spans over it
+    box(3, 8, 3.4, STONE, s * 5.2, 4, 0, g); box(3.6, 0.6, 4, DARK, s * 5.2, 8.3, 0, g);
+    for (let i = -1; i <= 1; i++) box(0.8, 0.8, 0.8, STONE, s * 5.2 + i * 1.1, 9.0, 1.4, g);
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.8, 8, 20, Math.PI), mat(STONE));
+  arch.position.set(0, 4.6, 0); arch.castShadow = true; g.add(arch);
+  box(13.4, 1.4, 3.4, STONE, 0, 8.6, 0, g);
+  box(4, 0.9, 0.2, '#7a2e2e', 0, 8.6, 1.75, g);
+  reserve(K.x, K.z + 4, 8);
+  nightLight(K.x, 11, K.z + 4, '#ffb35c', 25);
+  label('Kotagummam', new THREE.Vector3(K.x, 13, K.z + 4), view(K.x, K.z + 4, 28, 18, 26, 3));
+}
+
+// Rose Milk Centre: on Main Road, just past Kotagummam
+function roseMilkCentre(at) {
+  const S = findSpot(at.x, at.z, 4.2, 18); reserve(S.x, S.z, 4.6);
+  const g = new THREE.Group();
+  const PINK = '#f4a7bb', DEEP = '#d6336c', CREAM = '#fff4f7';
+  box(6.2, 0.3, 7.2, '#e9e1d6', 0, 0.2, 0, g);
+  box(4.6, 3.0, 6.0, PINK, -0.6, 1.8, 0, g);
+  box(0.2, 2.0, 4.8, '#5a2a3a', 1.66, 1.5, 0, g);
+  box(1.0, 1.0, 4.8, CREAM, 2.3, 0.85, 0, g);
+  for (let i = 0; i < 6; i++) box(0.36, 0.5, 0.36, i % 2 ? '#f8c8d6' : '#ffffff', 2.3, 1.6, -1.8 + i * 0.72, g);
+  box(4.6, 2.6, 6.0, '#f8c3d0', -0.6, 4.6, 0, g);
+  for (const dz of [-1.6, 1.6]) box(0.1, 1.2, 1.4, '#9fd3e0', 1.71, 4.7, dz, g);
+  box(4.9, 0.35, 6.3, DEEP, -0.6, 6.05, 0, g);
+  for (let i = 0; i < 8; i++) { const a = box(1.5, 0.12, 0.75, i % 2 ? '#ffffff' : DEEP, 2.4, 3.15, -2.62 + i * 0.75, g); a.rotation.z = -0.32; }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.75), new THREE.MeshBasicMaterial({ map: signTexture(['ROSE MILK', 'రోజ్ మిల్క్ సెంటర్'], DEEP, '#ffffff') }));
+  sign.rotation.y = Math.PI / 2; sign.position.set(1.85, 3.95, 0); g.add(sign);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.9, 2.8, 20), mat('#f7b3c6')); glass.position.set(-1, 7.6, 0); glass.castShadow = true; g.add(glass);
+  const froth = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.35, 20), mat('#fff1f5')); froth.position.set(-1, 9.1, 0); g.add(froth);
+  const straw = box(0.14, 2.2, 0.14, '#e03131', -0.7, 9.8, 0.3, g); straw.rotation.z = -0.3;
+  for (let i = 0; i < 7; i++) {
+    const px = 3.3 + rand() * 1.2, pz = -2.8 + rand() * 5.6;
+    box(0.42, 0.9, 0.42, pick(['#3d6fb6', '#f5f1e6', '#d35400', '#6c3483', '#2e8b57', '#c0392b']), px, 0.8, pz, g);
+    box(0.32, 0.32, 0.32, '#5b3a22', px, 1.45, pz, g);
+  }
+  g.position.set(S.x, 0.05, S.z); g.rotation.y = faceRoad(S.x, S.z); scene.add(g);
+  nightLight(S.x, 7, S.z, '#ff8fb4', 30, 30);
+  label('Rose Milk Centre', new THREE.Vector3(S.x, 12, S.z), view(S.x, S.z, 22, 14, 20, 3));
+}
+{   // a little way down Main Road from the Kotagummam junction
+  const K = POI.kotagummam;
+  const main = roadIdx.near(K.x, K.z + 10, 2).seg;
+  const nx = -(main.bz - main.az), nz = main.bx - main.ax, nl = Math.hypot(nx, nz);
+  roseMilkCentre(V2(K.x + nx / nl * 7, K.z + 12 + nz / nl * 7));
+}
+
+// Devi Chowk: the roundabout with the Devi shrine
+{
+  const D = POI.devichowk, k = new Kit();
+  k.cyl(3, 3.2, 0.6, '#efe4cc', D.x, 0.5, D.z, 24); k.cyl(2.2, 2.2, 0.4, '#8fbf62', D.x, 0.9, D.z, 24);
+  k.box(1.6, 2.2, 1.6, '#f3dcae', D.x, 2.1, D.z); k.cyl(0, 0.9, 1.4, '#d9822b', D.x, 3.9, D.z, 8);
+  k.build();
+  reserve(D.x, D.z, 4);
+  label('Devi Chowk', new THREE.Vector3(D.x, 7, D.z), view(D.x, D.z, 24, 18, 22, 1));
+}
+
+// Kambala Cheruvu: the real tank outline, ringed by its park
+{
+  const pts = MAP.kambala.map(([x, z]) => new THREE.Vector2(x, z));
+  const c = pts.reduce((a, p) => a.add(p), new THREE.Vector2()).divideScalar(pts.length);
+  const toShape = f => new THREE.Shape(pts.map(p => new THREE.Vector2((p.x - c.x) * f, -(p.y - c.y) * f)));
+  const park = new THREE.Mesh(new THREE.ShapeGeometry(toShape(1.35)), mat('#8fbf62'));
+  park.rotation.x = -Math.PI / 2; park.position.set(c.x, 0.08, c.y); park.receiveShadow = true; scene.add(park);
+  const lake = new THREE.Mesh(new THREE.ShapeGeometry(toShape(1)), mat('#5fa9b8'));
+  lake.rotation.x = -Math.PI / 2; lake.position.set(c.x, 0.16, c.y); scene.add(lake);
+  let r = 0; for (const p of pts) r = Math.max(r, p.distanceTo(c));
+  reserve(c.x, c.y, r * 1.3);
+  for (let i = 0; i < pts.length; i += 2) { const d = pts[i].clone().sub(c).multiplyScalar(1.18).add(c); queueTree(d.x, d.y, 1 + rand() * 0.4); }
+  label('Kambala Cheruvu', new THREE.Vector3(c.x, 7, c.y), view(c.x, c.y, 34, 28, 30, 0));
+}
+
+// Rajahmundry Central Jail: the walled campus as OSM outlines it, a Dutch fort before it was a prison
+{
+  const JAIL = [[138.7, -111.9], [146.2, -118.5], [145.0, -120.1], [147.3, -122.2], [145.1, -125.4], [149.1, -128.5], [152.7, -124.2], [156.0, -127.1], [162.7, -119.4], [170.6, -123.6], [176.6, -110.6], [167.0, -105.8], [163.4, -100.4], [157.9, -97.9], [151.7, -98.5], [146.8, -102.0]];
+  const inside = (x, z) => { let c = false; for (let i = 0, j = JAIL.length - 1; i < JAIL.length; j = i++) { const [xi, zi] = JAIL[i], [xj, zj] = JAIL[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const cx = JAIL.reduce((a, p) => a + p[0], 0) / JAIL.length, cz = JAIL.reduce((a, p) => a + p[1], 0) / JAIL.length;
+  reserve(cx, cz, 19); for (const [x, z] of JAIL) reserve(x, z, 4);
+  const k = new Kit(), WALL = '#b8956a', CAP = '#8f6f4c';
+  // the grounds, the high wall and its coping
+  const shape = new THREE.Shape(JAIL.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const yard = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat('#c9bf9f')); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.06; yard.receiveShadow = true; scene.add(yard);
+  let gate = null, best = 1e9;
+  JAIL.forEach(([ax, az], i) => {
+    const [bx, bz] = JAIL[(i + 1) % JAIL.length];
+    k.strip(ax, 2.6, az, bx, 2.6, bz, 0.9, 5.2, WALL); k.strip(ax, 5.35, az, bx, 5.35, bz, 1.3, 0.3, CAP);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2, d = roadIdx.near(mx, mz, 3).d;
+    if (dist2(ax, az, bx, bz) > 7 && d < best) { best = d; gate = { x: mx, z: mz, a: Math.atan2(-(bz - az), bx - ax) }; }
+  });
+  // watchtowers on the corners
+  JAIL.forEach(([x, z], i) => { if (i % 3) return; k.box(2.4, 8, 2.4, WALL, x, 4, z); k.box(3.2, 0.4, 3.2, CAP, x, 8.2, z); k.box(1.2, 1.4, 1.2, '#6b5a48', x, 9.1, z); });
+  // barrack blocks in rows, inside the wall
+  const a0 = Math.atan2(-(JAIL[9][1] - JAIL[8][1]), JAIL[9][0] - JAIL[8][0]), ca = Math.cos(a0), sa = Math.sin(a0);
+  for (let u = -24; u <= 24; u += 7.5) for (let v = -20; v <= 20; v += 6) {
+    const x = cx + u * ca + v * sa, z = cz - u * sa + v * ca;
+    const ok = [[-3.5, -2], [3.5, -2], [-3.5, 2], [3.5, 2]].every(([du, dv]) => inside(x + (u + du - u) * ca + dv * sa, z - du * sa + dv * ca)) && inside(x, z);
+    if (!ok || dist2(x, z, cx, cz) < 5) continue;
+    k.box(5.6, 3, 2.8, '#e6d8bd', x, 1.55, z, 0, a0); k.box(6, 0.5, 3.4, '#a9472f', x, 3.3, z, 0, a0);
+  }
+  k.box(6, 7, 6, '#e6d8bd', cx, 3.5, cz); k.box(6.8, 0.6, 6.8, '#a9472f', cx, 7.3, cz);   // central watch block
+  k.build();
+  if (gate) {   // the gatehouse, on the wall nearest the street
+    const g = new THREE.Group(); g.position.set(gate.x, 0, gate.z); g.rotation.y = gate.a; scene.add(g);
+    box(9, 7, 3, '#c9a77a', 0, 3.5, 0, g); box(9.8, 0.6, 3.8, CAP, 0, 7.3, 0, g);
+    box(3.2, 4.2, 3.2, '#3a2c22', 0, 2.1, 0, g, false);
+    const n = roadIdx.near(gate.x, gate.z, 3), outward = inside(gate.x + Math.sin(gate.a) * 4, gate.z + Math.cos(gate.a) * 4) ? -1 : 1;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.6), new THREE.MeshBasicMaterial({ map: signTexture(['CENTRAL PRISON', 'కేంద్ర కారాగారం'], '#f3ead3', '#3a2c22') }));
+    sign.position.set(0, 5.6, outward * 1.62); sign.rotation.y = outward > 0 ? 0 : Math.PI; g.add(sign);
+    nightLight(gate.x, 8, gate.z, '#ffd9a0', 30, 40);
+  }
+  label('Rajahmundry Central Jail', new THREE.Vector3(cx, 14, cz), view(cx, cz, 45, 62, 55, 2));
+
+  // Suruchi Foods: the Tapeswaram khaja shop on Jail Road, beside the petrol pump by the prison
+  const P = findSpot(146.6, -135.6, 4.5, 16); reserve(P.x, P.z, 5);
+  {   // a plain petrol pump forecourt (no brand)
+    const g = new THREE.Group(); g.position.set(P.x, 0.05, P.z); g.rotation.y = faceRoad(P.x, P.z); scene.add(g);
+    box(8, 0.12, 7, '#9aa0a4', 0, 0.06, 0, g, false);
+    for (const [x, z] of [[-2.5, -2.4], [2.5, -2.4], [-2.5, 2.4], [2.5, 2.4]]) box(0.3, 4, 0.3, '#d9dde0', x, 2, z, g);
+    box(7.4, 0.5, 6.6, '#ffffff', 0, 4.2, 0, g); box(7.5, 0.25, 6.7, '#e05a2b', 0, 4.0, 0, g);
+    for (const z of [-1.2, 1.2]) box(0.6, 1.4, 0.9, '#e9eef2', 0, 0.8, z, g);
+  }
+  const S = findSpot(P.x, P.z, 4.2, 20); reserve(S.x, S.z, 4.6);
+  {
+    const g = new THREE.Group(); g.position.set(S.x, 0.05, S.z); g.rotation.y = faceRoad(S.x, S.z); scene.add(g);
+    const SAFFRON = '#f08c2a', MAROON = '#8c1d18', GOLD = '#e0a83c';
+    box(6.4, 0.3, 7.4, '#e9e1d6', 0, 0.15, 0, g);
+    box(4.6, 3.2, 6.2, '#fbe8c8', -0.6, 1.9, 0, g);
+    box(0.2, 2.2, 5.0, '#9fd3e0', 1.66, 1.6, 0, g);                        // glass shopfront
+    box(1.1, 1.0, 5.0, '#f6efe0', 2.3, 0.85, 0, g);                         // sweet counter
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) box(0.5, 0.18 + j * 0.0, 0.6, j ? '#d38a2a' : GOLD, 2.3, 1.45 + j * 0.2, -2 + i * 0.8, g);   // trays of khaja
+    box(4.6, 2.8, 6.2, SAFFRON, -0.6, 4.9, 0, g);
+    for (const dz of [-1.7, 1.7]) box(0.1, 1.2, 1.4, '#9fd3e0', 1.71, 5, dz, g);
+    box(4.9, 0.35, 6.5, MAROON, -0.6, 6.45, 0, g);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.8), new THREE.MeshBasicMaterial({ map: signTexture(['SURUCHI FOODS', 'సురుచి · తాపేశ్వరం కాజా'], MAROON, '#ffd98a') }));
+    sign.rotation.y = Math.PI / 2; sign.position.set(1.85, 4.05, 0); g.add(sign);
+    // a giant khaja on the roof: golden layered pastry, glistening with syrup
+    for (let i = 0; i < 6; i++) { const l = box(2.6 - i * 0.06, 0.24, 1.3, i % 2 ? '#f2b84b' : '#d9902b', -0.8, 7 + i * 0.26, 0, g); l.rotation.y = 0.04 * i; }
+    box(2.7, 0.06, 1.4, '#fff2c0', -0.8, 8.62, 0, g);
+    for (let i = 0; i < 6; i++) {                                           // the queue at the counter
+      const px = 3.4 + rand() * 1.2, pz = -2.8 + rand() * 5.6;
+      box(0.42, 0.9, 0.42, pick(['#3d6fb6', '#f5f1e6', '#d35400', '#6c3483', '#2e8b57', '#c0392b']), px, 0.8, pz, g);
+      box(0.32, 0.32, 0.32, '#5b3a22', px, 1.45, pz, g);
+    }
+    nightLight(S.x, 7, S.z, '#ffbe6b', 30, 30);
+    label('Suruchi Foods', new THREE.Vector3(S.x, 12, S.z), view(S.x, S.z, 26, 20, 24, 3));
+  }
+}
+
+// Rajahmundry Airport (Madhurapudi), at its real place ~12 km north-east of town, on its real runway
+const RWY = MAP.runway, RWY_LEN = dist2(RWY[0][0], RWY[0][1], RWY[1][0], RWY[1][1]);
+const AIRPORT = V2((RWY[0][0] + RWY[1][0]) / 2, (RWY[0][1] + RWY[1][1]) / 2);
+function makePlane() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.9, 14, 14), mat('#f7f7f5')); body.rotation.z = Math.PI / 2; body.position.y = 2.2; body.castShadow = true; g.add(body);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10), mat('#f7f7f5')); nose.position.set(7, 2.2, 0); nose.scale.x = 1.6; g.add(nose);
+  box(3.4, 0.25, 16, '#dfe4ea', 0.5, 1.8, 0, g);
+  box(2, 0.2, 6, '#dfe4ea', -6, 2.6, 0, g);
+  box(2.4, 3.2, 0.25, '#2b6cb0', -6.2, 4, 0, g);
+  box(14, 0.35, 2.3, '#2b6cb0', 0, 2.3, 0, g);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 10), mat('#c9ced4')); e.rotation.z = Math.PI / 2; e.position.set(1.4, 1.2, s * 3.6); g.add(e); }
+  return g;
+}
+const plane = new THREE.Group();
+{
+  const [[ax, az], [bx, bz]] = MAP.runway;
+  const ang = Math.atan2(bz - az, bx - ax);
+  const g = new THREE.Group(); g.position.set(AIRPORT.x, 0, AIRPORT.z); g.rotation.y = -ang; scene.add(g);
+  g.updateMatrixWorld(true);
+  // terminal on the side OSM puts it
+  const T = MAP.terminal ? MAP.terminal.reduce((a, [x, z]) => [a[0] + x / MAP.terminal.length, a[1] + z / MAP.terminal.length], [0, 0]) : [AIRPORT.x, AIRPORT.z + 40];
+  const S = g.worldToLocal(new THREE.Vector3(T[0], 0, T[1])).z >= 0 ? 1 : -1, half = RWY_LEN / 2;
+  box(RWY_LEN, 0.2, 8, '#4d5155', 0, 0.12, 0, g, false);
+  for (let x = -half + 10; x < half - 10; x += 8) box(4, 0.05, 0.4, '#f4f4f0', x, 0.24, 0, g, false);
+  box(8, 0.05, 6, '#f4f4f0', -half + 4, 0.24, 0, g, false); box(8, 0.05, 6, '#f4f4f0', half - 4, 0.24, 0, g, false);
+  box(RWY_LEN - 30, 0.15, 4, '#55595c', 0, 0.1, S * 14, g, false);                          // parallel taxiway
+  for (const x of [-half + 30, 0, half - 30]) box(4, 0.15, 14, '#55595c', x, 0.1, S * 7, g, false);
+  box(110, 0.15, 30, '#8d9195', 0, 0.1, S * 31, g, false);                                // apron
+  for (const x of [-40, -10, 20]) box(0.3, 0.05, 22, '#f2d45c', x, 0.2, S * 31, g, false);
+  // the terminal: a long glass hall under a curved blue roof, as a landmark you can pick out from the town
+  const TZ = S * 56;
+  box(72, 9, 18, '#e9eef2', 0, 4.5, TZ, g);
+  box(68, 6, 0.3, '#9fd3e0', 0, 4.2, TZ - S * 9.05, g);                                 // glass airside face
+  box(68, 6, 0.3, '#9fd3e0', 0, 4.2, TZ + S * 9.05, g);                                 // glass landside face
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 78, 28, 1, false, -Math.PI / 2, Math.PI), mat('#2b6cb0'));
+  roof.rotation.z = Math.PI / 2; roof.scale.set(0.32, 1, 1); roof.position.set(0, 9, TZ); roof.castShadow = true; g.add(roof);
+  for (let x = -33; x <= 33; x += 6) box(0.6, 9, 0.6, '#d0d6dc', x, 4.5, TZ + S * 11.5, g);   // portico columns
+  box(74, 0.5, 4, '#2b6cb0', 0, 9.2, TZ + S * 11.5, g);
+  for (const x of [-25, 5]) {                                                          // jet bridges out to the apron
+    box(3, 3, 12, '#cfd5db', x, 4.6, S * 43, g);
+    box(1.2, 4, 1.2, '#7d848a', x, 2, S * 38, g);
+  }
+  box(80, 0.12, 22, '#55595c', 0, 0.1, S * 78, g, false);                                  // forecourt and car park
+  for (let x = -34; x <= 34; x += 4.5) for (const r of [74, 82]) if (rand() < 0.7) {
+    const c = new THREE.Mesh(unitBox, mat(pick(['#f5f5f5', '#c0392b', '#7f8c8d', '#2c3e50', '#d4ac0d'])));
+    c.scale.set(1.6, 1.1, 3); c.position.set(x, 0.1, S * r); g.add(c);
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(30, 3.2), new THREE.MeshBasicMaterial({ map: signTexture(['RAJAHMUNDRY AIRPORT', 'రాజమండ్రి విమానాశ్రయం'], '#ffffff', '#2b6cb0') }));
+  sign.position.set(0, 11.6, TZ + S * 13.7); sign.rotation.y = S > 0 ? 0 : Math.PI; g.add(sign);
+  // control tower with the rotating airport beacon (white and green, seen at night)
+  const TW = new THREE.Vector3(48, 0, S * 62);
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.6, 30, 12), mat('#e9eef2')); c.position.set(TW.x, 15, TW.z); c.castShadow = true; g.add(c); }
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(5, 3.6, 4, 12), mat('#9fd3e0')); c.position.set(TW.x, 32, TW.z); g.add(c); }
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 12), mat('#2b6cb0')); c.position.set(TW.x, 34.4, TW.z); g.add(c); }
+  const beacon = new THREE.Group(); beacon.position.set(TW.x, 36.4, TW.z); g.add(beacon);
+  for (const [col, a] of [['#ffffff', 0], ['#3dff7a', Math.PI]]) {
+    const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(4, 140, 16, 1, true).translate(0, -70, 0).rotateZ(Math.PI / 2 + 0.12), m);
+    beam.rotation.y = a; beacon.add(beam);
+    NIGHT.hooks.push(lit => { m.opacity = lit * 0.22; beam.visible = lit > 0.01; });
+  }
+  { const c = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: '#d8ffe4' })); beacon.add(c); }
+  AIRPORT.beacon = beacon;
+  const parked = [[-40, 0], [-10, 0], [20, 0]];
+  for (const [x] of parked) { const pl = makePlane(); pl.position.set(x, 0, S * 33); pl.rotation.y = S > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(pl); }
+  plane.add(makePlane()); scene.add(plane);
+  // runway edge lights and the terminal's glow, on at night
+  const rl = [];
+  for (let x = -half; x <= half; x += 10) for (const z of [-5, 5]) rl.push(new THREE.Vector3(x, 0.6, z));
+  for (let x = -40; x <= 40; x += 4) rl.push(new THREE.Vector3(x, 0.6, S * 16));
+  const rlights = new THREE.Points(new THREE.BufferGeometry().setFromPoints(rl), glowMaterial('#fff1c4', 5)); rlights.visible = false; g.add(rlights);
+  NIGHT.hooks.push(lit => { rlights.material.opacity = lit; rlights.visible = lit > 0.01; });
+  reserve(AIRPORT.x, AIRPORT.z, half + 10);
+  const TW_W = TW.clone(); g.localToWorld(TW_W); const TZ_W = new THREE.Vector3(0, 0, TZ); g.localToWorld(TZ_W);
+  nightLight(TZ_W.x, 16, TZ_W.z, '#e8f0ff', 90, 110);
+  nightLight(AIRPORT.x, 14, AIRPORT.z, '#e8f0ff', 50, 80);
+  AIRPORT.terminal = TZ_W;
+  label('Rajahmundry Airport', new THREE.Vector3(TZ_W.x, 30, TZ_W.z), view(TZ_W.x, TZ_W.z, 120, 95, 140, 4), 'hub', 4200);
+}
+
+// how to get from the airport into town: shortest OSM road routes, drawn in airport blue
+const AIR_ROUTES = AIR.routes.map(r => ({ ...r, cum: cumOf(r.p) }));
+{
+  const k = new Kit();
+  for (const r of AIR_ROUTES) {
+    for (let i = 1; i < r.p.length; i++) {
+      const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i];
+      k.strip(ax, groundY(ax, az) + 0.62, az, bx, groundY(bx, bz) + 0.62, bz, 1.5, 0.08, '#2f8cf0');
+      if (az < MK.z0 || bz < MK.z0) k.strip(ax, groundY(ax, az) + 0.2, az, bx, groundY(bx, bz) + 0.2, bz, 4.2, 0.25, '#5c6063');   // the road itself, outside the town map
+    }
+    const [ex, ez] = r.p.at(-1);                          // a blue pin where each route arrives
+    k.cyl(0.25, 0.25, 7, '#1e5fa8', ex, 3.5, ez); k.box(2.2, 2.2, 0.3, '#1e5fa8', ex, 7.4, ez);
+    label(`✈ ${r.km} km from the airport`, new THREE.Vector3(ex, 10, ez), null, 'air', 520);
+  }
+  k.build();
+}
+
+// APSRTC bus station ("RTC Complex") and depot: outlines from OSM
+const rtcBays = [];
+{
+  const STN = [[133.0, -10.1], [143.5, -11.0], [144.5, -4.2], [132.5, -1.9], [132.9, -9.0]];
+  const DEPOT = [[132.7, -23.4], [137.8, -23.9], [138.3, -10.6], [133.0, -10.1]];
+  const ang = Math.atan2(-11.0 + 10.1, 143.5 - 133.0);
+  const toPts = poly => poly.map(([x, z]) => new THREE.Vector2(x, -z));
+  for (const [poly, col, y] of [[STN, '#c9c4b8', 0.1], [DEPOT, '#a9a49a', 0.09]]) {
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(toPts(poly))), mat(col));
+    m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; scene.add(m);
+  }
+  // station: terminal building on the side facing the nearest road, a platform canopy and bus bays
+  const g = new THREE.Group(); g.position.set(138.4, 0, -6.6); g.rotation.y = -ang; scene.add(g);
+  const near = roadIdx.near(138.4, -6.6, 2).seg;
+  const rp = g.worldToLocal(new THREE.Vector3((near.ax + near.bx) / 2, 0, (near.az + near.bz) / 2));
+  const side = rp.z > 0 ? 1 : -1;     // +1: the road is on local +z
+  const CREAM = '#efe6d2', RED = '#c9302c';
+  box(12, 3.6, 2.4, CREAM, 0, 1.8, side * 3.2, g); box(12.4, 0.4, 2.8, RED, 0, 3.8, side * 3.2, g);
+  box(4, 1.4, 2.4, CREAM, 0, 4.6, side * 3.2, g); box(4.2, 0.3, 2.6, RED, 0, 5.4, side * 3.2, g);
+  for (let x = -5; x <= 5; x += 2) box(1.1, 1.0, 0.08, '#9fd3e0', x, 2.1, side * 4.42, g);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.2), new THREE.MeshBasicMaterial({ map: signTexture(['APSRTC', 'ఆర్టీసీ కాంప్లెక్స్'], RED, '#ffffff') }));
+  sign.position.set(0, 4.6, side * 4.43); if (side < 0) sign.rotation.y = Math.PI; g.add(sign);
+  // platform with a long canopy on pillars
+  box(12, 0.35, 1.6, '#d9d1c1', 0, 0.28, side * 1.2, g);
+  box(12.6, 0.2, 2.6, '#b5473a', 0, 2.7, side * 1.2, g);
+  for (let x = -5.5; x <= 5.5; x += 2.75) box(0.16, 2.5, 0.16, '#6d6d6d', x, 1.35, side * 1.2, g);
+  // bays: buses nose-in toward the platform side
+  for (const z of [0.9, 3.3]) for (const x of [-3.3, 3.3]) {
+    const w = g.localToWorld(new THREE.Vector3(x, 0, -side * z));
+    rtcBays.push({ x: w.x, z: w.z, ry: -ang });
+  }
+  // depot: walled yard, workshop shed and parked buses
+  const D = new THREE.Group(); D.position.set(135.4, 0, -17); D.rotation.y = -Math.atan2(-23.9 + 23.4, 137.8 - 132.7); scene.add(D);
+  for (const [w, d, x, z] of [[5.3, 0.25, 0, -6.6], [0.25, 13.2, -2.65, 0], [0.25, 13.2, 2.65, 0]]) box(w, 1.1, d, '#d8cfbf', x, 0.55, z, D);
+  box(4.6, 2.6, 3.2, '#9aa3a8', 0, 1.3, -4.6, D); box(4.9, 0.3, 3.5, '#6f7c86', 0, 2.75, -4.6, D);
+  for (const x of [-1.2, 1.2]) for (const z of [-0.6, 3.8]) {
+    const w = D.localToWorld(new THREE.Vector3(x, 0, z));
+    rtcBays.push({ x: w.x, z: w.z, ry: D.rotation.y + Math.PI / 2 });
+  }
+  reserve(138.4, -6.6, 8); reserve(135.4, -13, 4.5); reserve(135.4, -20, 4.5);
+  nightLight(138.4, 6, -6.6, '#e8f0ff', 40, 30);
+  label('RTC Complex', new THREE.Vector3(138.4, 9, -6.6), view(138.4, -11, 14, 30, 22, 0));
+}
+
+// ---------- buildings: fill the blocks between the real streets ----------
+const PALETTE = ['#f3ead3', '#efd8a6', '#f2b880', '#a9d8d6', '#f7cfd8', '#cfe5bf', '#fbf3dc', '#e4e1dc', '#f4c86a', '#c6cdf3', '#e8b4a0', '#ffffff'];
+const buildings = [], parapets = [], tanks = [], windows = [];
+const wrand = mulberry32(7741);   // separate stream so lights don't shuffle the town
+for (let x = -40; x < 240; x += 6.4) for (let z = -240; z < 190; z += 6.4) {
+  const px = x + (rand() - 0.5) * 1.6, pz = z + (rand() - 0.5) * 1.6;
+  if (px < bankE(pz) + 3 || isShore(px, pz) || isReserved(px, pz, 3)) continue;
+  const near = roadIdx.near(px, pz, 3);
+  if (!near.seg || near.d < 2.6 || (near.seg.elevated && near.d < 6)) continue;
+  if (railIdx.near(px, pz).d < 3.5) continue;
+  const p = near.d < 10 ? 0.95 : near.d < 22 ? 0.75 : near.d < 36 ? 0.45 : 0;
+  if (rand() > p) continue;
+  const main = near.seg.edge.c === 0 && near.d < 9;
+  const floors = main ? 2 + Math.floor(rand() * 4) : 1 + Math.floor(rand() * 3);
+  let h = rand() < 0.03 ? 14 + rand() * 8 : floors * 2.8;
+  if (isReserved(px, pz, 16)) h = Math.min(h, 5.6);   // keep landmarks in view
+  const ang = faceRoad(px, pz);
+  const w = 3.8 + rand() * 1.6, d = 3.8 + rand() * 1.6, color = pick(PALETTE);
+  buildings.push({ x: px, y: 0.05, z: pz, sx: w, sy: h, sz: d, ry: ang, color });
+  parapets.push({ x: px, y: 0.05 + h, z: pz, sx: w + 0.25, sy: 0.35, sz: d + 0.25, ry: ang, color });
+  for (let f = 0; f < Math.round(h / 2.8); f++) {   // rows of lit windows on two facades
+    if (wrand() > 0.55) continue;
+    const y = 0.05 + f * 2.8 + 1.2, col = wrand() < 0.15 ? '#cfe3ff' : wrand() < 0.5 ? '#ffd27a' : '#ffe9b0';
+    if (wrand() < 0.5) windows.push({ x: px, y, z: pz, sx: w + 0.06, sy: 0.7, sz: d * 0.62, ry: ang, color: col });
+    else windows.push({ x: px, y, z: pz, sx: w * 0.62, sy: 0.7, sz: d + 0.06, ry: ang, color: col });
+  }
+  if (rand() < 0.55) tanks.push({ x: px + (rand() - 0.5) * (w - 1.6), y: 0.05 + h, z: pz + (rand() - 0.5) * (d - 1.6), sx: 0.55, sy: 1.0, sz: 0.55 });
+}
+// ---------- upriver: roads, the Polavaram works, and the Papikondalu boat tour ----------
+function polyLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist2(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]); return L; }
+function polyAt(P, cum, s) {
+  let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+  const a = P[i - 1], b = P[i], f = Math.max(0, Math.min(1, (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1e-9)));
+  return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+}
+function cumOf(P) { const c = [0]; for (let i = 1; i < P.length; i++) c.push(c[i - 1] + dist2(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1])); return c; }
+{
+  const k = new Kit();
+  // main roads, draped over the ground
+  for (const r of PAPI.roads) {
+    const w = r.c === 0 ? 5.2 : 4.2, col = r.c === 0 ? '#55595c' : '#5c6063';
+    for (let i = 1; i < r.p.length; i++) {
+      const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], n = Math.max(1, Math.ceil(dist2(ax, az, bx, bz) / 10));
+      for (let j = 0; j < n; j++) {
+        const x0 = ax + (bx - ax) * j / n, z0 = az + (bz - az) * j / n, x1 = ax + (bx - ax) * (j + 1) / n, z1 = az + (bz - az) * (j + 1) / n;
+        k.strip(x0, groundY(x0, z0) + 0.2, z0, x1, groundY(x1, z1) + 0.2, z1, w, 0.25, col);
+      }
+    }
+  }
+  // the road leg from Rajahmundry to the boarding point: an orange dashed line over the road
+  const RL = PAPI.roadLeg, rc = cumOf(RL), rL = rc.at(-1);
+  for (let s = 0; s < rL - 4; s += 9) {
+    const a = polyAt(RL, rc, s), b = polyAt(RL, rc, s + 5);
+    k.strip(a.x, groundY(a.x, a.z) + 0.55, a.z, b.x, groundY(b.x, b.z) + 0.55, b.z, 1.6, 0.1, '#ff8a3d');
+  }
+  // the boat route through the gorge: a yellow dashed line on the water
+  const BR = PAPI.boat, bc = cumOf(BR), bL = bc.at(-1);
+  for (let s = 0; s < bL - 4; s += 10) {
+    const a = polyAt(BR, bc, s), b = polyAt(BR, bc, s + 5);
+    k.strip(a.x, Y.water + 0.12, a.z, b.x, Y.water + 0.12, b.z, 1.4, 0.06, '#ffd23f');
+  }
+  // the Polavaram works: concrete spillway with gates, earth coffer dams
+  for (const d of PAPI.dams) {
+    const spill = /spillway/i.test(d.name);
+    for (let i = 1; i < d.p.length; i++) {
+      const [ax, az] = d.p[i - 1], [bx, bz] = d.p[i];
+      if (spill) {
+        k.strip(ax, 3.5, az, bx, 3.5, bz, 5, 7, '#c9c4b8');
+        const L = dist2(ax, az, bx, bz);
+        for (let t = 0; t < L; t += 4) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; k.box(1.2, 9, 6, '#b2ab9b', x, 4.5, z, 0, -Math.atan2(bz - az, bx - ax)); }
+      } else k.strip(ax, 1.6, az, bx, 1.6, bz, 7, 3.2, '#b39b74');
+    }
+  }
+  // jetties at the boarding point and at Perantalapalli
+  for (const [x, z] of [BR[0], BR.at(-1)]) {
+    let bx = x, bz = z;   // step toward the nearest bank
+    for (let d = 0; d < 40 && isWater(bx, bz); d++) { const a = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => !isWater(x + dx * d * 2, z + dz * d * 2)); if (a) { bx = x + a[0] * d * 2; bz = z + a[1] * d * 2; break; } }
+    k.strip(x, 1.0, z, bx, 1.0, bz, 3.2, 0.35, '#8a6b4a');                     // wooden jetty out to the boat
+    for (const o of [-1.3, 1.3]) k.strip(x, 1.6, z, bx, 1.6, bz, 0.12, 0.12, '#6b4f36');
+  }
+  k.build();
+  label('Papikondalu Boat Tour', new THREE.Vector3(...(() => { const m = polyAt(BR, bc, bL * 0.55); return [m.x, 30, m.z]; })()), (() => { const m = polyAt(BR, bc, bL * 0.5); return view(m.x, m.z, 380, 280, 520, 0); })(), 'region', 2600);
+  const B0 = BR[0], B1 = BR.at(-1);
+  label('Boarding point (Gandi Pochamma)', new THREE.Vector3(B0[0], 12, B0[1]), view(B0[0], B0[1], 50, 34, 60, 0), '', 1400);
+  label('Perantalapalli', new THREE.Vector3(B1[0], 14, B1[1]), view(B1[0], B1[1], 50, 34, 60, 0), '', 1400);
+  nightLight(B0[0], 6, B0[1], '#ffb35c', 30); nightLight(B1[0], 6, B1[1], '#ffb35c', 30);
+  const sp = PAPI.dams.find(d => /spillway/i.test(d.name));
+  if (sp) { const m = sp.p[Math.floor(sp.p.length / 2)]; label('Polavaram Project', new THREE.Vector3(m[0], 16, m[1]), view(m[0], m[1], 80, 60, 90, 0), '', 1800); }
+  const lm = RL[Math.floor(RL.length * 0.45)];
+  label('Road to the boat (69 km)', new THREE.Vector3(lm[0], 10, lm[1]), null, 'place', 1400);
+}
+// Perantalapalli: the Shiva temple and the ashram huts on the bank
+{
+  const T = V2(...PAPI.poi.perantalapalliTemple), y = groundY(T.x, T.z);
+  const g = new THREE.Group(); g.position.set(T.x, y, T.z); scene.add(g);
+  box(6, 3, 6, '#f6efdf', 0, 1.5, 0, g);
+  const v = new THREE.Mesh(new THREE.ConeGeometry(3, 4.5, 4), mat('#e9c98f')); v.rotation.y = Math.PI / 4; v.position.set(0, 5.2, 0); g.add(v);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2, hx = Math.cos(a) * 9, hz = Math.sin(a) * 9;
+    box(3, 1.8, 2.6, '#e8d9b8', hx, 0.9, hz, g);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.6, 4), mat('#a8843f')); r.rotation.y = Math.PI / 4; r.position.set(hx, 2.6, hz); g.add(r);
+  }
+}
+// forest on the hillsides of the gorge, and village names
+for (let i = 0; i < 4000; i++) {
+  const [x, z] = warp(PM.x0 + rand() * (PM.x1 - PM.x0), PM.z0 + rand() * (-2500 - PM.z0));
+  const h = hillHeight(x, z);
+  if (h < 2.5 || isShore(x, z)) continue;
+  queueTree(x, z, 1.2 + rand() * 1.2, h - 0.3);
+}
+for (const [a, b] of [[-360, -700], [-880, -1790], [-2200, -2960]]) {
+  // a note on each shortened band, on the river where there is one
+  const zm = warp(0, (a + b) / 2)[1], km = Math.round((a - b) * 15 / 1000);
+  let x = 120;
+  for (let xx = -1400; xx < 300; xx += 4) if (isWater(xx, zm)) { x = xx + 30; break; }
+  label(`⋯ map shortened here: ${km} km ⋯`, new THREE.Vector3(x, 8, zm), null, 'note', 2600);
+}
+for (const p of PAPI.places) if (p.name !== 'Perantalapalli') label(p.name, new THREE.Vector3(p.x, groundY(p.x, p.z) + 6, p.z), null, 'place', 1100);
+for (const p of PAPI.peaks) if (p.ele) label(`${p.name} · ${p.ele} m`, new THREE.Vector3(p.x, hillHeight(p.x, p.z) + 6, p.z), null, 'place', 900);
+
+// ---------- Konaseema (south of the barrage): villages, temples, Atreyapuram, Kadiyam ----------
+const houseCells = new Set(), cellKey = (x, z) => Math.round(x / 3) + ',' + Math.round(z / 3);
+const houses = [], roofs = [];
+const WALLS = ['#f3ead3', '#efe1c0', '#e8d9b8', '#f7cfd8', '#cfe5bf', '#a9d8d6', '#fbf3dc', '#f2c98a'];
+const ROOFS = ['#b5523b', '#c2643f', '#a9472f', '#c97a4a', '#8f9aa0'];
+const villageAt = name => SOUTH.villages.find(v => v.name === name);
+function gopuramTemple(at, name, big, vimana = '#e0a82e') {
+  const S = findSpot(at.x, at.z, big ? 9 : 6.5, 30); reserve(S.x, S.z, big ? 10 : 7.5);
+  const g = new THREE.Group(); g.position.set(S.x, 0, S.z); g.rotation.y = faceRoad(S.x, S.z); g.scale.setScalar(big ? 1 : 0.7); scene.add(g);
+  box(18, 0.8, 14, '#efe3c8', 0, 0.4, 0, g, false);
+  for (const z of [-7, 7]) box(18, 2, 0.5, '#f3e6cc', 0, 1.4, z, g);
+  box(0.5, 2, 14, '#f3e6cc', -9, 1.4, 0, g);
+  let y = 0.8;   // gopuram over the gate, facing the road
+  [[5, 3.4, 7], [4.3, 2, 6], [3.6, 1.8, 5], [2.9, 1.6, 4], [2.2, 1.4, 3]].forEach(([w, h, d], i) => { box(w, h, d, i % 2 ? '#e9c98f' : '#f6e3b8', 8, y + h / 2, 0, g); y += h; });
+  box(1, 0.9, 2.6, '#c9553c', 8, y + 0.45, 0, g);
+  for (const dz of [-0.8, 0, 0.8]) { const k = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.8, 8), mat('#e0a82e')); k.position.set(8, y + 1.3, dz); g.add(k); }
+  box(6, 3.6, 6, '#f6efdf', -3, 2.6, 0, g);       // sanctum with a golden vimana
+  const v = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4.4, 4), mat(vimana)); v.rotation.y = Math.PI / 4; v.position.set(-3, 6.6, 0); v.castShadow = true; g.add(v);
+  const dh = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 7, 8), mat('#e0a82e')); dh.position.set(3.5, 4.3, 0); g.add(dh);
+  nightLight(S.x, 10, S.z, '#ffc27a', big ? 40 : 25);
+  label(name, new THREE.Vector3(S.x, big ? 16 : 12, S.z), view(S.x, S.z, 30, 22, 26, 3));
+  return S;
+}
+// Atreyapuram is famous for pootharekulu, the paper-thin rice-starch sweet: a row of sweet shops
+function pootharekuluShops(at) {
+  const S = findSpot(at.x, at.z, 5, 25); reserve(S.x, S.z, 5.5);
+  const g = new THREE.Group(); g.position.set(S.x, 0.05, S.z); g.rotation.y = faceRoad(S.x, S.z); scene.add(g);
+  ['#f2c98a', '#f7cfd8', '#cfe5bf'].forEach((c, i) => {
+    const z = (i - 1) * 3.1;
+    box(3, 2.6, 2.9, c, -0.6, 1.3, z, g); box(3.3, 0.25, 3.1, '#b5523b', -0.6, 2.75, z, g);
+    const aw = box(1.4, 0.1, 2.9, i % 2 ? '#d9822b' : '#2e8b57', 1.4, 2.1, z, g); aw.rotation.z = -0.3;
+    box(0.9, 0.9, 2.4, '#e9dcc4', 1.4, 0.45, z, g);
+    for (let k = 0; k < 4; k++) box(0.55, 0.3 + rand() * 0.25, 0.4, '#fbf8ef', 1.4, 1.05, z - 0.9 + k * 0.6, g);   // stacks of pootharekulu
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.5), new THREE.MeshBasicMaterial({ map: signTexture(['POOTHAREKULU', 'ఆత్రేయపురం పూతరేకులు'], '#7a2e2e', '#fff4d6') }));
+  sign.rotation.y = Math.PI / 2; sign.position.set(0.92, 3.6, 0); g.add(sign);
+  nightLight(S.x, 5, S.z, '#ffb35c', 20, 25);
+  label('Pootharekulu Shops', new THREE.Vector3(S.x, 8, S.z), view(S.x, S.z, 18, 12, 16, 2));
+}
+// village houses with tiled roofs, clustered on the real village positions
+for (const v of SOUTH.villages) {
+  const n = v.big ? 46 : 14, R = v.big ? 18 : 9;
+  for (let i = 0, tries = 0; i < n && tries < n * 10; tries++) {
+    const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * R, x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d;
+    if (!inSouth(x, z) || z < 476 || isShore(x, z) || isReserved(x, z, 2) || houseCells.has(cellKey(x, z))) continue;
+    const near = roadIdx.near(x, z, 2); if (near.d < 1.6) continue;
+    const ang = near.d < 12 ? faceRoad(x, z) : rand() * 6.28;
+    const w = 2.6 + rand() * 1.4, dd = 2.4 + rand() * 1.2, h = 1.8 + rand() * (v.big ? 2.6 : 0.8), col = pick(WALLS);
+    houses.push({ x, y: 0.05, z, sx: w, sy: h, sz: dd, ry: ang, color: col });
+    if (rand() < 0.75) roofs.push({ x, y: 0.05 + h, z, sx: w * 0.8, sy: 1.0 + rand() * 0.5, sz: dd * 0.8, ry: ang, color: pick(ROOFS) });
+    else parapets.push({ x, y: 0.05 + h, z, sx: w + 0.2, sy: 0.3, sz: dd + 0.2, ry: ang, color: col });
+    if (wrand() < 0.5) windows.push({ x, y: 0.05 + Math.min(1.2, h - 0.5), z, sx: w + 0.06, sy: 0.6, sz: dd * 0.5, ry: ang, color: '#ffd27a' });
+    for (const ox of [-1, 0, 1]) for (const oz of [-1, 0, 1]) houseCells.add(cellKey(x + ox * 2, z + oz * 2));
+    i++;
+  }
+  if (v.name === 'Bobbarlanka') continue;   // labelled below with its own view
+  if (v.big) label(v.name, new THREE.Vector3(v.x, 9, v.z), view(v.x, v.z, 40, 34, 46, 0));
+  else label(v.name, new THREE.Vector3(v.x, 5, v.z), null, 'place', 420);
+}
+VIEWMODE.flat.push(instanced(unitBox, new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient }), houses));
+VIEWMODE.flat.push(instanced(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4).scale(1.414, 1, 1.414).translate(0, 0.5, 0), new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient }), roofs));
+{
+  const SP = Object.fromEntries(Object.entries(SOUTH.poi).map(([k, [x, z]]) => [k, V2(x, z)]));
+  const B = villageAt('Bobbarlanka');
+  label('Bobbarlanka', new THREE.Vector3(B.x, 9, B.z), view(B.x, B.z, 60, 40, 70, 0));
+  gopuramTemple(SP.atreyapuramTemple, 'Sri Lakshmi Venkateswara Temple', false);
+  pootharekuluShops(SP.atreyapuramBus);
+  gopuramTemple(SP.vadapalli, 'Vadapalli Venkateswara Temple', true);
+}
+// ---------- Kadiyam nurseries: ~3,000 acres of plant nurseries across Kadiyam, Kadiyapulanka, Burrilanka,
+// Veeravaram, Pottilanka and Venkayammapeta (villages from OSM; OSM doesn't map the nursery plots, so their layout is generated)
+const NURSERY_VILLAGES = ['Kadiyam', 'Kadiyapulanka', 'Burrilanka', 'Veeravaram', 'Pottilanka', 'Venkayammapeta'].map(villageAt).filter(Boolean);
+const NUR = { beds: [], pots: [], plants: [], cones: [], bush: [], posts: [], nets: [], tunnels: [], sheds: [], roofs: [], trunks: [], loads: [] };
+{
+  const plotCells = new Set(), pk = (x, z) => Math.round(x / 8) + ',' + Math.round(z / 8);
+  const toWorld = (cx, cz, a, u, v) => ({ x: cx + u * Math.cos(a) + v * Math.sin(a), z: cz - u * Math.sin(a) + v * Math.cos(a) });
+  const FLOWERS = ['#ff8c1a', '#ffc21a', '#e63946', '#ff5d8f', '#ffffff', '#f6e05e', '#c2185b', '#ff7043', '#ba68c8'];  // marigold, rose, chrysanthemum, jasmine...
+  const LEAF = ['#3f8f3a', '#2e7d32', '#5aa64a', '#4caf50', '#6dbb5a', '#2f6b3a'];
+  const CROTON = ['#d84315', '#fbc02d', '#c62828', '#8e24aa', '#ef6c00', '#9ccc65', '#ad1457'];
+  const BOUG = ['#e91e8c', '#ff4fa3', '#ff8a65', '#f8bbd0', '#ffffff', '#d81b60'];
+  const TYPES_N = [['flowers', 26], ['pots', 22], ['crotons', 14], ['palms', 10], ['topiary', 9], ['bougainvillea', 8], ['shadenet', 8], ['polyhouse', 5]];
+  const pickType = () => { let r = rand() * 102; for (const [t, w] of TYPES_N) if ((r -= w) < 0) return t; return 'pots'; };
+  let plots = 0, sheds = 0;
+  for (let i = 0; i < 6000 && plots < 300; i++) {
+    const v = NURSERY_VILLAGES[i % NURSERY_VILLAGES.length];
+    const a0 = rand() * Math.PI * 2, d0 = 14 + Math.sqrt(rand()) * 70;
+    const cx = v.x + Math.cos(a0) * d0, cz = v.z + Math.sin(a0) * d0;
+    if (plotCells.has(pk(cx, cz)) || houseCells.has(cellKey(cx, cz)) || isReserved(cx, cz, 6)) continue;
+    const near = roadIdx.near(cx, cz, 2);
+    if (near.d < 6 || near.d > 45) continue;
+    const a = faceRoad(cx, cz);
+    // the whole 10 x 8 plot must be dry land
+    let ok = true;
+    for (const [u, w] of [[-5, -4], [5, -4], [-5, 4], [5, 4], [0, 0]]) { const p = toWorld(cx, cz, a, u, w); if (isShore(p.x, p.z) || roadIdx.near(p.x, p.z, 1).d < 1) ok = false; }
+    if (!ok) continue;
+    plotCells.add(pk(cx, cz)); plots++;
+    for (let u = -5; u <= 5; u += 2.5) for (let w = -4; w <= 4; w += 2.5) { const p = toWorld(cx, cz, a, u, w); houseCells.add(cellKey(p.x, p.z)); }
+    const P = (u, w) => toWorld(cx, cz, a, u, w);
+    const type = pickType();
+    if (type === 'flowers') {
+      for (let w = -3.2; w <= 3.2; w += 1.6) { const p = P(0, w), c = pick(FLOWERS); NUR.beds.push({ x: p.x, y: 0.05, z: p.z, sx: 9, sy: 0.5, sz: 1.0, ry: a, color: c }); }
+    } else if (type === 'pots' || type === 'shadenet') {
+      const step = 1.1, leaf = pick(LEAF);
+      for (let u = -4.4; u <= 4.4; u += step) for (let w = -3.3; w <= 3.3; w += step) {
+        const p = P(u, w), s = 0.35 + rand() * 0.25;
+        NUR.pots.push({ x: p.x, y: 0.05, z: p.z, sx: 0.26, sy: 0.36, sz: 0.26, color: pick(['#b5523b', '#c2643f', '#2b2b2b']) });
+        NUR.plants.push({ x: p.x, y: 0.42 + s * 0.6, z: p.z, sx: s, sy: s * 1.3, sz: s, ry: rand() * 6, color: rand() < 0.2 ? pick(FLOWERS) : shade(leaf, 0.85 + rand() * 0.3) });
+      }
+      if (type === 'shadenet') {     // green shade-net house over the saplings
+        for (const [u, w] of [[-5, -4], [5, -4], [-5, 4], [5, 4], [0, -4], [0, 4]]) { const p = P(u, w); NUR.posts.push({ x: p.x, y: 0, z: p.z, sx: 0.12, sy: 3, sz: 0.12 }); }
+        const p = P(0, 0); NUR.nets.push({ x: p.x, y: 3, z: p.z, sx: 10.4, sy: 0.08, sz: 8.4, ry: a, color: '#2f5d3a' });
+      }
+    } else if (type === 'crotons') {
+      for (let u = -4.2; u <= 4.2; u += 1.2) for (let w = -3.2; w <= 3.2; w += 1.3) {
+        const p = P(u, w), s = 0.4 + rand() * 0.2;
+        NUR.plants.push({ x: p.x, y: s * 0.9, z: p.z, sx: s, sy: s * 1.4, sz: s, ry: rand() * 6, color: pick(CROTON) });
+      }
+    } else if (type === 'palms') {   // areca and ornamental palm saplings in rows
+      for (let u = -4; u <= 4; u += 2) for (let w = -3; w <= 3; w += 2) { const p = P(u, w); queuePalm(p.x, p.z, 0.32 + rand() * 0.18); }
+    } else if (type === 'topiary') {
+      for (let u = -4; u <= 4; u += 1.6) for (let w = -3; w <= 3; w += 2) {
+        const p = P(u, w), h = 1.2 + rand() * 1.2;
+        if (rand() < 0.5) NUR.cones.push({ x: p.x, y: 0.05, z: p.z, sx: 0.55, sy: h, sz: 0.55, color: pick(['#2e6b2f', '#1f5a2a', '#3f7d3a']) });
+        else { NUR.trunks.push({ x: p.x, y: 0, z: p.z, sx: 0.08, sy: h * 0.6, sz: 0.08 }); NUR.bush.push({ x: p.x, y: h * 0.6 + 0.3, z: p.z, sx: 0.55, sy: 0.55, sz: 0.55, color: pick(['#2e7d32', '#388e3c']) }); }
+      }
+    } else if (type === 'bougainvillea') {
+      for (let u = -3.6; u <= 3.6; u += 2.4) for (let w = -2.4; w <= 2.4; w += 2.4) {
+        const p = P(u + (rand() - 0.5), w + (rand() - 0.5)), s = 0.9 + rand() * 0.4;
+        NUR.bush.push({ x: p.x, y: s * 0.8, z: p.z, sx: s, sy: s * 0.85, sz: s, ry: rand() * 6, color: pick(BOUG) });
+      }
+    } else {                         // white polyhouse tunnels
+      for (const w of [-2.1, 2.1]) { const p = P(0, w); NUR.tunnels.push({ x: p.x, y: 0, z: p.z, sx: 10, sy: 2.2, sz: 1.9, ry: a, color: '#eef3f0' }); }
+    }
+    // roadside sale shed on some plots: the nursery's frontage
+    if (near.d > 9.5 && near.d < 16 && rand() < 0.4) {
+      const p = P(6.4, 0); sheds++;
+      NUR.sheds.push({ x: p.x, y: 0.05, z: p.z, sx: 2, sy: 2.2, sz: 3.4, ry: a, color: pick(['#f3ead3', '#cfe5bf', '#f2c98a', '#a9d8d6']) });
+      NUR.roofs.push({ x: p.x, y: 2.25, z: p.z, sx: 2.4, sy: 0.2, sz: 3.8, ry: a, color: pick(['#2e7d32', '#b5523b', '#2b6cb0']) });
+      for (let k = -1; k <= 1; k++) {                                  // pots set out by the road for buyers
+        const q = P(7.8, k * 1.1);
+        NUR.pots.push({ x: q.x, y: 0.05, z: q.z, sx: 0.3, sy: 0.4, sz: 0.3, color: '#c2643f' });
+        NUR.plants.push({ x: q.x, y: 0.75, z: q.z, sx: 0.45, sy: 0.6, sz: 0.45, ry: 0, color: pick(FLOWERS.concat(CROTON)) });
+      }
+      if (sheds % 5 === 1 && near.d > 12.5) {      // a lorry being loaded with plants
+        const l = P(9.6, 0);
+        NUR.loads.push({ x: l.x, z: l.z, a });
+      }
+    }
+  }
+  const sign = new THREE.MeshBasicMaterial({ map: signTexture(['PLANT NURSERY', 'కడియం నర్సరీ'], '#2e7d32', '#ffffff') });
+  for (const s of NUR.sheds) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.9), sign);
+    m.position.set(s.x + Math.cos(s.ry) * 1.02, 1.8, s.z - Math.sin(s.ry) * 1.02); m.rotation.y = s.ry + Math.PI / 2; scene.add(m);
+  }
+  for (const L of NUR.loads) {    // simple lorry: cab, bed, and a heap of potted plants
+    const g = new THREE.Group(); g.position.set(L.x, 0, L.z); g.rotation.y = L.a + Math.PI / 2; scene.add(g);
+    box(1.8, 1.6, 2, '#f2c200', 2.4, 1.1, 0, g); box(0.1, 0.7, 1.7, '#bfe3ee', 3.32, 1.4, 0, g);
+    box(4, 0.9, 2.1, '#2b6cb0', -0.6, 0.8, 0, g);
+    for (let k = 0; k < 10; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), mat(pick(LEAF.concat(FLOWERS)))); b.position.set(-2.2 + (k % 5) * 0.8, 1.6, k < 5 ? -0.45 : 0.45); g.add(b); }
+  }
+  instanced(unitBox, '#ffffff', NUR.beds, false);
+  instanced(new THREE.CylinderGeometry(0.8, 1, 1, 7).translate(0, 0.5, 0), '#ffffff', NUR.pots, false);
+  instanced(new THREE.IcosahedronGeometry(1, 0), '#ffffff', NUR.plants);
+  instanced(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), '#ffffff', NUR.cones);
+  instanced(new THREE.IcosahedronGeometry(1, 1), '#ffffff', NUR.bush);
+  instanced(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), '#7a5a3c', NUR.trunks, false);
+  instanced(unitBox, '#5d6166', NUR.posts, false);
+  instanced(unitBox, new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient, transparent: true, opacity: 0.82 }), NUR.nets);
+  instanced(new THREE.CylinderGeometry(1, 1, 1, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).rotateY(Math.PI / 2), '#ffffff', NUR.tunnels);
+  instanced(unitBox, '#ffffff', NUR.sheds);
+  instanced(unitBox, '#ffffff', NUR.roofs);
+  NUR.plots = plots;
+  const K = villageAt('Kadiyapulanka') || NURSERY_VILLAGES[0];
+  label('Kadiyam Nurseries', new THREE.Vector3(K.x, 14, K.z), view(K.x, K.z, 70, 46, 80, 0), '', 1600);
+}
+// river and region names: nudged onto the nearest water
+function onWater(x, z) {
+  for (let d = 0; d < 60; d += 3) for (let a = 0; a < 12; a++) {
+    const px = x + Math.cos(a / 12 * Math.PI * 2) * d, pz = z + Math.sin(a / 12 * Math.PI * 2) * d;
+    if (isWater(px, pz) && isWater(px + 6, pz) && isWater(px - 6, pz)) return V2(px, pz);
+  }
+  return V2(x, z);
+}
+{ const v = onWater(-230, 840); label('Vasishta Godavari', new THREE.Vector3(v.x, 1, v.z), null, 'river', 1400); }
+{ const v = onWater(250, 1000); label('Gautami Godavari', new THREE.Vector3(v.x, 1, v.z), null, 'river', 1400); }
+label('Konaseema', new THREE.Vector3(60, 14, 960), view(60, 960, 160, 210, 230, 0), 'region', 1800);
+
+VIEWMODE.flat.push(instanced(unitBox, new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient }), buildings));
+VIEWMODE.extra.push(instanced(unitBox, '#ffffff', parapets));
+const windowMesh = instanced(unitBox, windowMat, windows, false); windowMesh.visible = false;
+VIEWMODE.extra.push(instanced(new THREE.CylinderGeometry(1, 1, 1, 10).translate(0, 0.5, 0), '#2b2b2b', tanks));
+function setSimple(on) {
+  VIEWMODE.simple = on;
+  for (const m of VIEWMODE.flat) { m.scale.y = on ? 0.14 : 1; m.material.color.set(on ? '#d9cfbb' : '#ffffff'); }
+  for (const m of VIEWMODE.extra) m.visible = !on;
+  if (on) windowMesh.visible = false;
+  document.getElementById('detail').classList.toggle('on', !on);
+  document.getElementById('detail').textContent = on ? '🏘 All buildings' : '🏘 Simple map';
+  for (const l of labels) if (l.el) l.max = on && l.minor ? Math.min(l.max0, 380) : l.max0;
+}
+setSimple(true);
+
+// ---------- trees and palms ----------
+for (const e of edges) {
+  if (e.br) continue;
+  for (let s = 4; s < e.L; s += 9) {
+    if (rand() < 0.55) continue;
+    const p = edgePos(e, s); if (p.h > 0.3) continue;
+    const side = rand() < 0.5 ? -1 : 1, o = ROAD_HW[e.c] + 1.4;
+    const x = p.x - p.dz * o * side, z = p.z + p.dx * o * side;
+    if (isShore(x, z) || isReserved(x, z, 1) || railIdx.near(x, z).d < 2) continue;
+    queueTree(x, z, 0.9 + rand() * 0.3);
+  }
+}
+for (let i = 0; i < 1400; i++) {   // countryside: palms and trees away from town
+  const x = MK.x0 + rand() * (MK.x1 - MK.x0), z = MK.z0 + rand() * (MK.z1 - MK.z0);
+  if (isShore(x, z) || isReserved(x, z, 2) || railIdx.near(x, z).d < 4) continue;
+  const rd = roadIdx.near(x, z, 3).d;
+  if (rd < 3) continue;
+  if (x > bankE(z) && rd < 36 && rand() < 0.85) continue;
+  if (rand() < 0.6) queuePalm(x, z, 0.8 + rand() * 0.5); else queueTree(x, z, 1 + rand() * 0.8);
+}
+// coconut groves: thickest along canals and around villages, with open paddy in between
+for (let i = 0; i < 16000; i++) {
+  const x = SM.x0 + rand() * (SM.x1 - SM.x0), z = 478 + rand() * (SM.z1 - 478);
+  if (isShore(x, z) || isReserved(x, z, 1.5) || houseCells.has(cellKey(x, z))) continue;
+  if (roadIdx.near(x, z, 1).d < 1.5 || railIdx.near(x, z, 1).d < 3) continue;
+  const grove = Math.sin(x * 0.031) + Math.sin(z * 0.027 + x * 0.013) + Math.sin((x + z) * 0.011) * 0.8;
+  const wet = isShore(x + 7, z) || isShore(x - 7, z) || isShore(x, z + 7) || isShore(x, z - 7);
+  if (!wet && grove < -0.2 && rand() < 0.9) continue;    // paddy fields stay open
+  if (rand() < 0.88) queuePalm(x, z, 0.8 + rand() * 0.45); else queueTree(x, z, 0.9 + rand() * 0.6);
+}
+const poles = [];
+for (const e of edges) {   // street lamps along main and secondary roads
+  if (e.c > 1) continue;
+  for (let s = 6, side = 1; s < e.L - 3; s += 13, side = -side) {
+    const p = edgePos(e, s), o = ROAD_HW[e.c] + 0.5;
+    const x = p.x - p.dz * o * side, z = p.z + p.dx * o * side;
+    if (p.h > 0.3 || isShore(x, z) || isReserved(x, z)) continue;
+    poles.push({ x, y: 0, z, sx: 0.16, sy: 3.6, sz: 0.16 });
+    NIGHT.lamps.push(new THREE.Vector3(p.x - p.dz * (o - 0.7) * side, 3.6, p.z + p.dx * (o - 0.7) * side));
+  }
+}
+instanced(unitBox, '#6f747a', poles, false);
+const lampGlow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(NIGHT.lamps), glowMaterial('#ffd08a', 5));
+lampGlow.visible = false; scene.add(lampGlow);
+instanced(new THREE.CylinderGeometry(0.6, 1, 1, 6).translate(0, 0.5, 0), '#7a5a3c', treeItems.trunks);
+instanced(new THREE.IcosahedronGeometry(1, 0).translate(0, 0.9, 0), '#ffffff', treeItems.crowns);
+instanced(new THREE.CylinderGeometry(0.7, 1, 1, 5).translate(0, 0.5, 0), '#8a6b4a', treeItems.palmT);
+instanced(frondGeo, new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradient, side: THREE.DoubleSide }), treeItems.palmC);
+
+// ---------- vehicles: drive on the left, turn at real junctions ----------
+const TYPES = {
+  auto: { w: 0.35, speed: 7, len: 1.9 }, bike: { w: 0.3, speed: 9, len: 1.4 },
+  car: { w: 0.2, speed: 10, len: 3.2 }, bus: { w: 0.15, speed: 6, len: 6.4 },
+  // len: body length, also where the lights go
+};
+function pickType() { let r = rand(); for (const [k, t] of Object.entries(TYPES)) { if ((r -= t.w) < 0) return k; } return 'car'; }
+function makeVehicle(type) {
+  const g = new THREE.Group();
+  const add = (w, h, d, c, x, y) => box(w, h, d, c, x, y, 0, g);
+  if (type === 'auto') {
+    add(1.9, 0.75, 1.15, '#1f1f1f', 0, 0.55); add(1.9, 0.18, 1.2, '#f2c200', 0, 0.92);
+    add(1.4, 0.55, 1.1, '#f2c200', -0.15, 1.3); add(0.15, 0.6, 1.05, '#bfe3ee', 0.65, 1.25);
+  } else if (type === 'bike') {
+    add(1.4, 0.45, 0.35, pick(['#c0392b', '#2c3e50', '#1f1f1f', '#2e86c1']), 0, 0.5);
+    add(0.45, 0.8, 0.45, pick(['#f5f1e6', '#3d6fb6', '#d35400', '#6c3483']), -0.1, 1.15); add(0.32, 0.32, 0.32, '#2b2b2b', -0.05, 1.7);
+  } else if (type === 'car') {
+    const c = pick(['#f5f5f5', '#c0392b', '#7f8c8d', '#2c3e50', '#d4ac0d', '#1e8449']);
+    add(3.2, 0.8, 1.6, c, 0, 0.6); add(1.7, 0.65, 1.45, c, -0.2, 1.3); add(0.12, 0.5, 1.35, '#bfe3ee', 0.66, 1.3);
+  } else {
+    add(6.4, 1.1, 2.1, '#c9302c', 0, 0.85); add(6.4, 0.9, 2.1, '#f1e6cc', 0, 1.85);
+    add(6.0, 0.45, 2.15, '#bfe3ee', 0, 1.8); add(6.4, 0.2, 2.1, '#e7dcc0', 0, 2.38);
+  }
+  const len = TYPES[type].len, lz = type === 'bike' ? [0] : type === 'bus' ? [-0.8, 0.8] : [-0.45, 0.45];
+  for (const z of lz) { box(0.06, 0.2, 0.28, headMat, len / 2 + 0.03, 0.65, z, g, false); box(0.06, 0.2, 0.28, tailMat, -len / 2 - 0.03, 0.65, z, g, false); }
+  scene.add(g);
+  return g;
+}
+const vehicles = [];
+for (const e of edges) {
+  const rural = e.k >= MAP.roads.length;   // Konaseema roads are quieter
+  const n = Math.floor(e.L / (rural ? (e.c === 0 ? 70 : 150) : e.c === 0 ? 30 : 48) + rand());
+  for (let i = 0; i < n; i++) {
+    const type = pickType(), t = TYPES[type], dir = rand() < 0.5 ? 1 : -1;
+    const v = { type, e, dir, s: e.L * (i + 0.2 + rand() * 0.6) / n, target: t.speed * (0.85 + rand() * 0.3), v: 0, len: t.len, mesh: makeVehicle(type) };
+    v.v = v.target; e.cars.push(v); vehicles.push(v);
+  }
+}
+function nextEdge(v) {
+  const node = v.dir > 0 ? v.e.b : v.e.a;
+  const opts = nodeEdges[node].filter(o => o !== v.e && o.L > 1);
+  if (!opts.length) { v.dir = -v.dir; v.s = Math.max(0, Math.min(v.e.L, v.s)); return; }   // dead end: turn around
+  const weights = opts.map(o => o.c === 0 ? 3 : o.c === 1 ? 2 : 1);
+  let r = rand() * weights.reduce((a, b) => a + b), o = opts[0];
+  for (let i = 0; i < opts.length; i++) if ((r -= weights[i]) < 0) { o = opts[i]; break; }
+  v.e.cars.splice(v.e.cars.indexOf(v), 1);
+  v.e = o; o.cars.push(v);
+  v.dir = o.a === node ? 1 : -1;
+  v.s = v.dir > 0 ? 0 : o.L;
+}
+// ---------- traffic signals ----------
+// OSM maps only three signals in town (kept below); the rest go where three or more main roads meet.
+const OSM_SIGNALS = [[121.5, -36.0], [157.9, -57.7], [104.9, 4.2]];
+const STOP = 5.5;
+const signals = [], approaches = new Map();
+{
+  const npos = [], mainDeg = new Array(NODES).fill(0), raised = new Array(NODES).fill(false);
+  for (const e of edges) for (const [n, p] of [[e.a, e.pts[0]], [e.b, e.pts.at(-1)]]) {
+    npos[n] = p; if (e.c <= 1) mainDeg[n]++;
+    if (e.br || e.pts.some(q => q.h > 0.5)) raised[n] = true;
+  }
+  const cand = [];
+  for (let n = 0; n < NODES; n++) {
+    if (!npos[n] || raised[n] || nodeEdges[n].length < 3 || npos[n].z > 476) continue;   // town junctions only
+    const osm = OSM_SIGNALS.some(([x, z]) => dist2(x, z, npos[n].x, npos[n].z) < 3);
+    if (mainDeg[n] >= 3 || osm) cand.push(n);
+  }
+  // merge nodes of one junction (dual carriageways split it into several)
+  const used = new Set();
+  for (const n of cand) {
+    if (used.has(n)) continue;
+    const members = cand.filter(m => !used.has(m) && dist2(npos[m].x, npos[m].z, npos[n].x, npos[n].z) < 9);
+    members.forEach(m => used.add(m));
+    const J = { nodes: new Set(members), off: rand() * 26, aps: [], osm: false };
+    J.x = members.reduce((a, m) => a + npos[m].x, 0) / members.length;
+    J.z = members.reduce((a, m) => a + npos[m].z, 0) / members.length;
+    J.osm = OSM_SIGNALS.some(([x, z]) => dist2(x, z, J.x, J.z) < 10);
+    for (const m of members) for (const e of nodeEdges[m]) {
+      const toB = e.b === m, other = toB ? e.a : e.b;
+      if (J.nodes.has(other) || e.L < STOP + 4) continue;       // internal link or too short to queue on
+      const p = edgePos(e, toB ? e.L - STOP : STOP), hx = toB ? p.dx : -p.dx, hz = toB ? p.dz : -p.dz;
+      const ap = { e, toB, J, hx, hz, x: p.x, z: p.z, hw: ROAD_HW[e.c] };
+      J.aps.push(ap); approaches.set(e.k + ':' + (toB ? 1 : 0), ap);
+    }
+    if (J.aps.length < 3) { J.aps.forEach(ap => approaches.delete(ap.e.k + ':' + (ap.toB ? 1 : 0))); continue; }
+    // two phases: approaches roughly in line with the first one share a green
+    const a0 = Math.atan2(J.aps[0].hz, J.aps[0].hx);
+    J.aps.forEach(ap => ap.phase = Math.abs(Math.cos(Math.atan2(ap.hz, ap.hx) - a0)) > 0.6 ? 0 : 1);
+    if (J.aps.every(ap => ap.phase === 0)) J.aps.forEach((ap, i) => ap.phase = i % 2);
+    signals.push(J);
+  }
+}
+// 26 s cycle: green 9, amber 2.5, all-red 1.5 for each phase
+function lightFor(ap, t) {
+  const c = (t + ap.J.off) % 26, local = ap.phase === 0 ? c : (c + 13) % 26;
+  return local < 9 ? 'green' : local < 11.5 ? 'amber' : 'red';
+}
+const signalHeads = [];
+{
+  const k = new Kit();
+  for (const J of signals) for (const ap of J.aps) {
+    const lx = ap.hz, lz = -ap.hx, o = ap.hw + 0.8;             // left of the approach (we drive on the left)
+    const px = ap.x + lx * o, pz = ap.z + lz * o;
+    k.box(0.16, 3.2, 0.16, '#3b3f44', px, 1.6, pz);
+    k.box(0.5, 1.5, 0.5, '#24272b', px, 3.75, pz, 0, -Math.atan2(ap.hz, ap.hx));
+    k.box(0.9, 0.12, 0.9, '#f2c200', px, 0.06 + 0.2, pz);      // painted kerb at the foot
+    ['red', 'amber', 'green'].forEach((c, i) => signalHeads.push({ ap, c, x: px - ap.hx * 0.27, y: 4.25 - i * 0.48, z: pz - ap.hz * 0.27 }));
+    // stop line across the lane
+    k.strip(ap.x + lx * 0.2, Y.road + 0.03, ap.z + lz * 0.2, ap.x + lx * (ap.hw - 0.2), Y.road + 0.03, ap.z + lz * (ap.hw - 0.2), 0.35, 0.04, '#f4efe1');
+  }
+  k.build(scene, false);
+}
+const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 10, 8), bulbMat, Math.max(1, signalHeads.length));
+signalHeads.forEach((h, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(h.x, h.y, h.z)));
+scene.add(bulbs);
+const BULB = { red: [C0('#4a1512'), C0('#ff3b30')], amber: [C0('#4a3a10'), C0('#ffb000')], green: [C0('#103a1c'), C0('#2ee66b')] };
+function C0(h) { return new THREE.Color(h); }
+let bulbClock = 0;
+function updateSignals(t, dt) {
+  if ((bulbClock -= dt) > 0) return;
+  bulbClock = 0.2;
+  signalHeads.forEach((h, i) => bulbs.setColorAt(i, BULB[h.c][lightFor(h.ap, t) === h.c ? 1 : 0]));
+  bulbs.instanceColor.needsUpdate = true;
+}
+// buses waiting in the RTC Complex bays and depot
+for (const b of rtcBays) { const m = makeVehicle('bus'); m.position.set(b.x, 0.1, b.z); m.rotation.y = b.ry; }
+let simTime = 0;
+
+function updateVehicles(dt) {
+  simTime += dt;
+  for (const v of vehicles) {
+    let gap = Infinity, ahead = null;
+    for (const o of v.e.cars) {
+      if (o === v || o.dir !== v.dir) continue;
+      const g = (o.s - v.s) * v.dir;
+      if (g > 0 && g < gap) { gap = g; ahead = o; }
+    }
+    const minGap = ahead ? (v.len + ahead.len) / 2 + 1.6 : 0;
+    let want = ahead ? Math.max(0, Math.min(v.target, (gap - minGap) * 1.2)) : v.target;
+    // signals: stop at the line on red, and on amber if there's room to stop
+    const ap = approaches.get(v.e.k + ':' + (v.dir > 0 ? 1 : 0));
+    let stopGap = Infinity;
+    if (ap) {
+      const g = (v.dir > 0 ? v.e.L - v.s : v.s) - STOP - v.len / 2;
+      const light = lightFor(ap, simTime);
+      if (g > -0.2 && (light === 'red' || (light === 'amber' && g > 3))) { stopGap = g; want = Math.min(want, Math.max(0, g * 1.5)); }
+    }
+    v.v += (want - v.v) * Math.min(1, dt * 3);
+    v.s += v.v * v.dir * dt;
+    if (stopGap < Infinity && v.v * dt > stopGap) { v.s -= (v.v * dt - Math.max(0, stopGap)) * v.dir; v.v = 0; }   // never roll past the line
+    if (v.s > v.e.L || v.s < 0) nextEdge(v);
+    const p = edgePos(v.e, v.s), hx = p.dx * v.dir, hz = p.dz * v.dir;          // heading
+    let off = LANE_OFF[v.e.c];
+    if (p.h < 0.5 && isWater(p.x + hz * off, p.z - hx * off)) off = 0;   // canal-side roads: keep to the crown
+    // left-hand traffic: keep to the left of the direction of travel
+    v.mesh.position.set(p.x + hz * off, Y.road + p.h, p.z - hx * off);
+    v.mesh.rotation.y = Math.atan2(-hz, hx);
+  }
+}
+
+// ---------- trains on the real lines ----------
+function makeTrain(coaches, loco, coach, stripe) {
+  const parts = [];
+  for (let i = 0; i < coaches; i++) {
+    const c = new THREE.Group();
+    if (i === 0) { box(5.6, 2.2, 2.4, loco, 0, 1.4, 0, c); box(5.6, 0.35, 2.45, '#f1e6cc', 0, 1.2, 0, c); }
+    else { box(5.3, 2.3, 2.4, coach, 0, 1.45, 0, c); box(5.3, 0.35, 2.45, stripe, 0, 1.9, 0, c); }
+    scene.add(c); parts.push(c);
+  }
+  return parts;
+}
+function railPath(pts) {
+  const p = pts.map(([x, z]) => ({ x, z })), cum = [0];
+  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + dist2(p[i - 1].x, p[i - 1].z, p[i].x, p[i].z));
+  return { p, cum, L: cum.at(-1) };
+}
+function pathAt(P, s) {
+  let i = 1; while (i < P.cum.length - 1 && P.cum[i] < s) i++;
+  const a = P.p[i - 1], b = P.p[i], f = (s - P.cum[i - 1]) / (P.cum[i] - P.cum[i - 1] || 1e-9);
+  const x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
+  return { x, z, y: railHeight(x, z), ang: Math.atan2(-(b.z - a.z), b.x - a.x) };
+}
+const trains = [
+  { path: railPath(MAP.trainA), parts: makeTrain(12, '#c0392b', '#2d5a8a', '#e8e1cf'), s: 0, speed: 13 },
+  { path: railPath(MAP.trainB), parts: makeTrain(10, '#2c6e49', '#7a2e2e', '#f1e6cc'), s: 90, speed: 11 },
+];
+function updateTrains(dt) {
+  for (const T of trains) {
+    T.s += T.speed * dt;
+    if (T.s > T.path.L + 70) T.s = -10;                     // the train leaves the map, the next one arrives
+    T.parts.forEach((c, i) => {
+      const s = T.s - i * 5.85;
+      c.visible = s > 0 && s < T.path.L;
+      if (!c.visible) return;
+      const p = pathAt(T.path, s);
+      c.position.set(p.x, p.y + 0.3, p.z); c.rotation.y = p.ang;
+    });
+  }
+}
+
+// ---------- boats ----------
+function hull(len, h, w, color) {
+  const g = new THREE.BoxGeometry(len, h, w, 10, 1, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.abs(p.getX(i)) / (len / 2);
+    p.setZ(i, p.getZ(i) * (1 - 0.88 * t * t));
+    if (p.getY(i) > 0) p.setY(i, p.getY(i) + 0.35 * h * t * t);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat(color)); m.castShadow = true;
+  return m;
+}
+function countryBoat() {
+  const g = new THREE.Group(), c = pick(['#3a6fb0', '#e0b23a', '#2f8f7a', '#7b4a2a', '#c94f3d']);
+  const h = hull(6.2, 0.55, 1.3, c); h.position.y = 0.25; g.add(h);
+  const rim = hull(6.0, 0.12, 1.36, shade(c, 0.6)); rim.position.y = 0.55; g.add(rim);
+  if (rand() < 0.5) {
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.2, 12, 1, true, 0, Math.PI), mat('#a07a4a'));
+    canopy.rotation.z = Math.PI / 2; canopy.position.set(-0.3, 0.6, 0); canopy.castShadow = true; g.add(canopy);
+  }
+  box(0.35, 0.8, 0.35, pick(['#f5f1e6', '#3d6fb6', '#d35400']), 2.0, 1.0, 0, g);
+  box(0.28, 0.28, 0.28, '#5b3a22', 2.0, 1.55, 0, g);
+  const oar = box(0.06, 2.4, 0.06, '#8a6b4a', 2.3, 0.9, 0.3, g); oar.rotation.z = 0.5;
+  return g;
+}
+function launch() {
+  const g = new THREE.Group();
+  const h = hull(11, 0.9, 2.8, '#f4f4f0'); h.position.y = 0.35; g.add(h);
+  const band = hull(10.8, 0.2, 2.86, '#2b6cb0'); band.position.y = 0.65; g.add(band);
+  box(7.2, 1.4, 2.3, '#fbfbf7', -0.4, 1.5, 0, g); box(7.0, 0.5, 2.34, '#3f6e9e', -0.4, 1.6, 0, g);
+  box(7.6, 0.15, 2.5, '#2b6cb0', -0.4, 2.3, 0, g);
+  for (const dz of [-1.15, 1.15]) box(6.6, 0.06, 0.06, '#e8e8e8', -0.4, 2.9, dz, g);
+  box(5, 0.12, 2.5, '#e05a3a', -0.8, 3.6, 0, g);
+  return g;
+}
+const boats = [];
+for (let i = 0; i < 12; i++) {
+  const isLaunch = i < 2, g = isLaunch ? launch() : countryBoat();
+  scene.add(g);
+  boats.push({ mesh: g, z: -260 + rand() * 600, off: isLaunch ? 14 + rand() * 20 : 6 + rand() * 60, speed: (rand() < 0.5 ? 1 : -1) * (isLaunch ? 1.6 : 1.2 + rand() * 1.8) });
+}
+const southBoats = [];
+for (let i = 0, tries = 0; i < 40 && tries < 4000; tries++) {
+  const x = SM.x0 + rand() * (SM.x1 - SM.x0), z = 490 + rand() * (SM.z1 - 500);
+  if (!(isWater(x, z) && isWater(x, z + 5) && isWater(x, z - 5))) continue;
+  const g = countryBoat(); scene.add(g);
+  southBoats.push({ mesh: g, x, z, dir: rand() < 0.5 ? 1 : -1, speed: 0.7 + rand() * 1.2 }); i++;
+}
+for (const m of mooredBoats) { const g = countryBoat(); g.position.set(m.x, Y.water, m.z); g.rotation.y = m.ry; scene.add(g); m.mesh = g; }
+// the tour: two launches shuttling Gandi Pochamma <-> Perantalapalli, a bus on the road leg
+const TOUR = { boat: PAPI.boat, bc: cumOf(PAPI.boat), road: PAPI.roadLeg, rc: cumOf(PAPI.roadLeg) };
+TOUR.bL = TOUR.bc.at(-1); TOUR.rL = TOUR.rc.at(-1);
+const tourBoats = [0, 0.5].map(f => { const g = launch(); scene.add(g); return { mesh: g, s: f * TOUR.bL, dir: 1, wait: 0, speed: 5 }; });
+const tourBus = { mesh: makeVehicle('bus'), s: 0, dir: 1, wait: 0, speed: 12 };
+// airport cabs: one on each route into town, keeping left
+const airCabs = AIR_ROUTES.map((r, i) => ({ r, mesh: makeVehicle('car'), s: r.cum.at(-1) * i / AIR_ROUTES.length, dir: i % 2 ? -1 : 1, wait: 0, speed: 11 }));
+function shuttle(o, L, dt) {
+  if (o.wait > 0) { o.wait -= dt; return; }
+  o.s += o.dir * o.speed * dt;
+  if (o.s > L || o.s < 0) { o.s = Math.max(0, Math.min(L, o.s)); o.dir = -o.dir; o.wait = 6; }
+}
+function updateTour(dt, t) {
+  for (const b of tourBoats) {
+    shuttle(b, TOUR.bL, dt);
+    const p = polyAt(TOUR.boat, TOUR.bc, b.s);
+    b.mesh.position.set(p.x, Y.water + Math.sin(t * 1.5 + b.s) * 0.08, p.z);
+    b.mesh.rotation.y = p.ang + (b.dir < 0 ? Math.PI : 0);
+  }
+  for (const c of airCabs) {
+    shuttle(c, c.r.cum.at(-1), dt);
+    const p = polyAt(c.r.p, c.r.cum, c.s), a = p.ang + (c.dir < 0 ? Math.PI : 0);
+    const hx = Math.cos(a), hz = -Math.sin(a);          // heading; keep to the left of it
+    const x = p.x + hz * 1.3, z = p.z - hx * 1.3;
+    c.mesh.position.set(x, groundY(x, z) + 0.3, z); c.mesh.rotation.y = a;
+  }
+  shuttle(tourBus, TOUR.rL, dt);
+  const q = polyAt(TOUR.road, TOUR.rc, tourBus.s);
+  tourBus.mesh.position.set(q.x, groundY(q.x, q.z) + 0.25, q.z);
+  tourBus.mesh.rotation.y = q.ang + (tourBus.dir < 0 ? Math.PI : 0);
+}
+// "Papikondalu cruise": the camera rides behind the first launch through the gorge
+let follow = false;
+const tourBtn = document.getElementById('tour');
+function setFollow(on) {
+  follow = on; tourBtn.classList.toggle('on', on); tourBtn.textContent = on ? '■ Stop cruise' : '⛴ Papikondalu cruise';
+  if (on) { const b = tourBoats[0]; b.s = 0; b.dir = 1; b.wait = 2; fly = null; }
+}
+tourBtn.onclick = () => setFollow(!follow);
+addEventListener('keydown', e => { if (e.key === 't' || e.key === 'T') setFollow(!follow); });
+controls.addEventListener('start', () => { if (follow) setFollow(false); });
+const _fp = new THREE.Vector3(), _ft = new THREE.Vector3();
+function updateFollow(dt) {
+  if (!follow) return;
+  const b = tourBoats[0].mesh, a = b.rotation.y;
+  const hx = Math.cos(a), hz = -Math.sin(a);
+  _ft.set(b.position.x + hx * 30, 6, b.position.z + hz * 30);               // look up the gorge, ahead of the boat
+  const cx = b.position.x - hx * 42, cz = b.position.z - hz * 42;
+  _fp.set(cx, Math.max(22, groundY(cx, cz) + 16), cz);                      // and stay above the hillsides
+  const k = Math.min(1, dt * 1.5);
+  camera.position.lerp(_fp, k); controls.target.lerp(_ft, k);
+}
+
+function updateBoats(dt, t) {
+  updateTour(dt, t);
+  for (const b of southBoats) {   // drift along the channel, turning back where it ends
+    const nz = b.z + b.dir * b.speed * dt;
+    if (!isWater(b.x, nz + b.dir * 4)) b.dir = -b.dir; else b.z = nz;
+    b.mesh.position.set(b.x, Y.water + Math.sin(t * 2 + b.x) * 0.06, b.z);
+    b.mesh.rotation.y = -b.dir * Math.PI / 2;
+  }
+  for (const m of mooredBoats) m.mesh.position.y = Y.water + Math.sin(t * 1.6 + m.z) * 0.05;
+  for (const b of boats) {
+    b.z += b.speed * dt;
+    if (b.z > 440) b.z = -260; if (b.z < -260) b.z = 440;
+    const x = bankE(b.z) - b.off;
+    b.mesh.visible = isWater(x, b.z) && isWater(x + 4, b.z) && isWater(x - 4, b.z);   // stay in open water
+    const dx = bankE(b.z + 1) - bankE(b.z);
+    b.mesh.position.set(x, Y.water + Math.sin(t * 2 + b.off) * 0.08, b.z);
+    b.mesh.rotation.y = Math.atan2(-Math.sign(b.speed), dx * Math.sign(b.speed));
+  }
+}
+
+// ---------- place names ----------
+label('Godavari', new THREE.Vector3(bankE(130) - 70, 1, 130), null, 'river');
+label('Kovvur', new THREE.Vector3(POI.kovvur.x, 4, POI.kovvur.z), null, 'river');
+label('Kotipalli Bus Stand', new THREE.Vector3(POI.kotipalli.x, 6, POI.kotipalli.z), view(POI.kotipalli.x, POI.kotipalli.z, 24, 18, 22, 1));
+
+// ---------- labels (HTML overlay) ----------
+// ---------- why it matters: short notes for visitors ----------
+const AIR_KM = Object.fromEntries(AIR.routes.map(r => [r.to, r.km]));
+const INFO = {
+  'Rajahmundry Airport': { te: 'రాజమండ్రి విమానాశ్రయం', body: `The way in by air: Rajahmundry Airport at Madhurapudi, about 12 km north-east of the town centre (drawn closer here). Its runway is shown at its true length, about ${(RWY_LEN * 15 / 1000).toFixed(1)} km. The blue lines are the shortest road routes into town, with airport cabs on them.`,
+    how: `By road: Godavari Station ${AIR_KM['Godavari Railway Station']} km · Pushkar Ghat ${AIR_KM['Pushkar Ghat']} km · RTC Complex ${AIR_KM['RTC Complex']} km · Rajahmundry Station ${AIR_KM['Rajahmundry Railway Station']} km` },
+  'Rajahmundry Railway Station': { te: 'రాజమండ్రి రైల్వే స్టేషన్', body: 'The main railway station, on the Howrah–Chennai line between Visakhapatnam and Vijayawada. Most long-distance trains stop here.', how: `${AIR_KM['Rajahmundry Railway Station']} km by road from the airport` },
+  'Godavari Railway Station': { te: 'గోదావరి రైల్వే స్టేషన్', body: 'The smaller station by the river, closest to the ghats and the bridges.', how: `${AIR_KM['Godavari Railway Station']} km by road from the airport` },
+  'RTC Complex': { te: 'ఆర్టీసీ కాంప్లెక్స్', body: "The town's main APSRTC bus station, with buses across Andhra Pradesh and to Hyderabad.", how: `${AIR_KM['RTC Complex']} km by road from the airport` },
+  'Godavari Arch Bridge': { body: 'The bowstring-arch railway bridge of 1997, which took over from the old Havelock Bridge. Its row of arches is the picture most people keep of Rajahmundry.' },
+  'Havelock Bridge': { body: 'The first railway bridge here, opened in 1900. It carried trains across the Godavari for almost a century and was retired in 1997; its stone piers still march across the river.' },
+  'Road-cum-Rail Bridge': { body: 'About 4 km long, with a road deck above the railway, linking Rajahmundry and Kovvur. Opened in 1974, it is one of the longest road-cum-rail bridges in Asia.' },
+  'Dowleswaram Barrage': { body: 'Sir Arthur Cotton built the first dam (anicut) here, completed in 1852. Its canals turned the delta downstream into one of India\'s richest rice and coconut belts. The present barrage replaced it in the early 1980s.' },
+  'Pushkar Ghat': { te: 'పుష్కర ఘాట్', body: 'The main bathing ghat for the Godavari Pushkaralu, the river festival held every 12 years, when pilgrims come in their millions. The last was in 2015; the next is due in 2027.' },
+  'Kotilingala Ghat': { body: 'One of the largest ghats, beside the Kotilingeswara temple, and a main bathing place during Pushkaralu.' },
+  'ISKCON Temple': { body: 'A large Krishna temple on the riverfront, busy at the evening aarti.' },
+  'Rose Milk Centre': { body: 'A Kotagummam favourite for chilled rose milk, a short walk up from Pushkar Ghat.' },
+  'Papikondalu Boat Tour': { te: 'పాపికొండలు', body: 'Above Polavaram the Godavari squeezes through the Eastern Ghats in a deep, forested gorge, the Papikondalu hills. Tourist launches run from the boarding point near Gonduru up to Perantalapalli and back. Drawn here at 60% size.', how: 'Road to the boarding point, then about 19 km by boat. Tours stop in floods: check with APTDC.' },
+  'Polavaram Project': { te: 'పోలవరం', body: 'A large dam being built across the Godavari for irrigation, drinking water and power, run as a national project. Because of the works, boats now leave from upriver rather than from Rajahmundry.' },
+  'Perantalapalli': { body: 'The turning point of the cruise: a riverside Shiva temple and an ashram among the hills.' },
+  'Boarding point (Gandi Pochamma)': { body: 'Where the Papikondalu launches board, near Gonduru village (placed approximately; it is not on OpenStreetMap).' },
+  'Kadiyam Nurseries': { te: 'కడియం నర్సరీలు', body: 'Some 600–800 plant nurseries on about 3,000 acres across six villages, sending saplings, flowers and ornamental plants across India and abroad. Visitors can walk in and buy.' },
+  'Konaseema': { te: 'కోనసీమ', body: 'The delta between the Godavari\'s branches below the barrage: coconut groves, canals and paddy fields, often called the Kerala of Andhra.' },
+  'Rajahmundry Central Jail': { te: 'రాజమండ్రి కేంద్ర కారాగారం', body: 'One of the oldest prisons in Andhra Pradesh. The site began as a Dutch fort; the British turned it into a jail in 1864 and a central jail in 1870. Many freedom fighters were held here during the independence movement. The whole campus covers about 196 acres.' },
+  'Suruchi Foods': { te: 'సురుచి ఫుడ్స్', body: 'Famous for Tapeswaram khaja (kaja): a crisp, many-layered pastry soaked in sugar syrup. The business began in Tapeswaram and has several shops in Rajahmundry; this one is on Jail Road, by the Central Jail.', how: 'Placed approximately: beside the petrol pump by the jail.' },
+  'Pootharekulu Shops': { te: 'ఆత్రేయపురం పూతరేకులు', body: 'Atreyapuram is famous for pootharekulu, a paper-thin rice-starch sweet folded around sugar or jaggery and ghee.' },
+};
+const OVERVIEW_LABELS = new Set(['Papikondalu Boat Tour', 'Polavaram Project', 'Kadiyam Nurseries', 'Konaseema', 'Rajahmundry Airport', 'Dowleswaram Barrage', 'Rajahmundry town']);
+const infoEl = document.getElementById('info');
+function showInfo(name) {
+  const i = INFO[name]; if (!i) { infoEl.classList.remove('on'); return; }
+  infoEl.querySelector('h2').textContent = name; infoEl.querySelector('.te').textContent = i.te || '';
+  infoEl.querySelector('.body').textContent = i.body; infoEl.querySelector('.how').textContent = i.how || '';
+  infoEl.classList.add('on');
+}
+infoEl.querySelector('.x').onclick = () => infoEl.classList.remove('on');
+
+const labelLayer = document.getElementById('labels');
+label('Rajahmundry town', new THREE.Vector3(60, 40, 60), { pos: TOWN_VIEW.pos.toArray(), target: TOWN_VIEW.target.toArray() }, 'region', 5600);
+labels.at(-1).min = 1300;    // only once zoomed out past the town
+// the key places, in order of importance: [label, icon, short name, group]
+const KEYS = [
+  ['Rajahmundry Airport', '✈', 'Airport', 'Getting here'], ['Rajahmundry Railway Station', '🚉', 'Rajahmundry Stn', 'Getting here'],
+  ['Godavari Railway Station', '🚉', 'Godavari Stn', 'Getting here'], ['RTC Complex', '🚌', 'RTC Bus Stand', 'Getting here'],
+  ['Rajahmundry town', '🏙', 'Town', 'In town'], ['Pushkar Ghat', '🪔', 'Pushkar Ghat', 'In town'], ['Godavari Arch Bridge', '🌉', 'Arch Bridge', 'In town'],
+  ['Havelock Bridge', '🌉', 'Havelock', 'In town'], ['Road-cum-Rail Bridge', '🌉', 'Rail Bridge', 'In town'], ['Kotilingala Ghat', '🪔', 'Kotilingala', 'In town'],
+  ['ISKCON Temple', '🛕', 'ISKCON', 'In town'], ['Rajahmundry Central Jail', '🏰', 'Central Jail', 'In town'], ['Dowleswaram Barrage', '🌊', 'Barrage', 'In town'],
+  ['Rose Milk Centre', '🥛', 'Rose Milk', 'Food'], ['Suruchi Foods', '🍬', 'Suruchi', 'Food'], ['Pootharekulu Shops', '🍯', 'Pootharekulu', 'Food'],
+  ['Papikondalu Boat Tour', '⛴', 'Papikondalu', 'Day trips'], ['Polavaram Project', '🏗', 'Polavaram', 'Day trips'], ['Perantalapalli', '🛕', 'Perantalapalli', 'Day trips'],
+  ['Kadiyam Nurseries', '🌺', 'Kadiyam', 'Day trips'], ['Konaseema', '🌴', 'Konaseema', 'Day trips'],
+];
+const KEY = new Map(KEYS.map((k, i) => [k[0], { i, icon: k[1], short: k[2], grp: k[3] }]));
+INFO['Rajahmundry town'] = { te: 'రాజమహేంద్రవరం', body: "Andhra Pradesh's cultural capital on the Godavari, where the poet Nannaya began the first Telugu Mahabharatam in the 11th century. Its riverfront of ghats and three great bridges is the heart of the town.", how: 'Drag to turn · scroll to zoom · N for night' };
+{
+  const card = document.getElementById('card');
+  if (innerWidth < 900) card.classList.add('folded');        // small screens: the map first, places one tap away
+  document.getElementById('fold').onclick = () => card.classList.toggle('folded');
+}
+function goTo(text) {
+  const l = labels.find(l => l.text === text && l.view);
+  if (l) { flyTo(new THREE.Vector3(...l.view.pos), new THREE.Vector3(...l.view.target)); showInfo(l.text); }
+}
+{
+  const box = document.getElementById('places'); let grp = '';
+  for (const [text, icon, short, g] of KEYS) {
+    if (!labels.some(l => l.text === text)) continue;
+    if (g !== grp) { grp = g; const d = document.createElement('div'); d.className = 'grp'; d.textContent = g; box.appendChild(d); }
+    const b = document.createElement('button'); b.textContent = icon + ' ' + short; b.title = text;
+    if (text === 'Rajahmundry Airport') b.className = 'air';
+    b.onclick = () => goTo(text); box.appendChild(b);
+  }
+}
+labels.forEach(l => {
+  l.el = document.createElement('div');
+  const k = KEY.get(l.text);
+  if (k) {                       // a key place: icon chip, named in full up close, short name from afar
+    if (l.cls !== 'hub') l.cls = '';
+    l.el.className = 'label key ' + l.cls;
+    for (const [c, t] of [['ic', k.icon], ['tx', l.text], ['sh', k.short]]) { const sp = document.createElement('span'); sp.className = c; sp.textContent = t; l.el.appendChild(sp); }
+    l.max = Math.max(l.max, 6000); l.prio = k.i;
+  } else {
+    l.el.className = 'label ' + l.cls;
+    l.el.textContent = l.text;
+    l.minor = !['river', 'note', 'hub'].includes(l.cls);   // ordinary names: only when zoomed in on the simple map
+    l.prio = 100 + labels.indexOf(l);
+    if (l.cls === 'note') l.max = Math.max(l.max, 5600);
+  }
+  l.max0 = l.max;
+  if (l.view) l.el.addEventListener('click', () => { flyTo(new THREE.Vector3(...l.view.pos), new THREE.Vector3(...l.view.target)); showInfo(l.text); });
+  labelLayer.appendChild(l.el);
+});
+for (const l of labels) if (l.minor && VIEWMODE.simple) l.max = Math.min(l.max0, 380);
+const tmp = new THREE.Vector3();
+const labelOrder = labels.slice().sort((a, b) => a.prio - b.prio);
+function updateLabels() {
+  const placed = [];
+  for (const l of labelOrder) {
+    tmp.copy(l.pos).project(camera);
+    const d = camera.position.distanceTo(l.pos);
+    let visible = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && d < l.max && !(l.min && d < l.min);
+    if (visible && KEY.has(l.text)) {
+      const far = d > 900;
+      if (far !== l.far) { l.far = far; l.el.classList.toggle('far', far); l.w = 0; }
+    }
+    const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight;
+    if (visible && l.cls !== 'river' && l.cls !== 'note') {     // the more important label wins where two overlap
+      if (!l.w) { l.el.style.display = ''; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+      const r = [x - l.w / 2 - 3, y - l.h - 3, x + l.w / 2 + 3, y + 3];
+      if (placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) visible = false; else placed.push(r);
+    }
+    l.el.style.display = visible ? '' : 'none';
+    if (visible) { l.el.style.left = x + 'px'; l.el.style.top = y + 'px'; }
+  }
+}
+
+
+// ---------- camera fly-to and deep links ----------
+let fly = null;
+function flyTo(pos, target) { fly = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pos, target }; }
+document.getElementById('reset').onclick = () => { flyTo(HOME.pos.clone(), HOME.target.clone()); infoEl.classList.remove('on'); };
+// the whole tourist map in one view: Papikondalu up top, the airport in the middle, Konaseema below
+const OVERVIEW = { target: new THREE.Vector3(-560, 0, -340), pos: new THREE.Vector3(-380, 3950, 1350) };
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') flyTo(OVERVIEW.pos.clone(), OVERVIEW.target.clone()); if (e.key === 'b' || e.key === 'B') setSimple(!VIEWMODE.simple); });
+document.getElementById('detail').onclick = () => setSimple(!VIEWMODE.simple);
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function openHash() {
+  const l = labels.find(l => l.view && slug(l.text) === location.hash.slice(1));
+  if (l) { camera.position.set(...l.view.pos); controls.target.set(...l.view.target); showInfo(l.text); }
+  else if (location.hash === '#tourist-map') { camera.position.copy(OVERVIEW.pos); controls.target.copy(OVERVIEW.target); }
+}
+addEventListener('hashchange', openHash);
+openHash();
+
+document.getElementById('stats').textContent = `${SOUTH.villages.length} villages · ${vehicles.length} vehicles · ${signals.length} signals · ${boats.length + mooredBoats.length + southBoats.length} boats · ${trains.length} trains · ${buildings.length} buildings`;
+
+// ---------- day and night ----------
+const stars = (() => {
+  const pts = [];
+  for (let i = 0; i < 1600; i++) {
+    const u = rand() * Math.PI * 2, v = Math.acos(0.08 + rand() * 0.92), r = 2600;
+    pts.push(new THREE.Vector3(Math.cos(u) * Math.sin(v) * r, Math.cos(v) * r, Math.sin(u) * Math.sin(v) * r));
+  }
+  const m = new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const p = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), m); p.visible = false; scene.add(p);
+  return p;
+})();
+const MOON_DIR = new THREE.Vector3(-0.55, 0.62, -0.56).normalize();
+const moon = new THREE.Mesh(new THREE.SphereGeometry(55, 24, 16), new THREE.MeshBasicMaterial({ color: '#f4f1e0', fog: false, transparent: true, opacity: 0 }));
+moon.position.copy(MOON_DIR).multiplyScalar(2400); moon.visible = false; scene.add(moon);
+const headGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array((vehicles.length + trains.length) * 3), 3)), glowMaterial('#fff2c4', 4));
+headGlow.frustumCulled = false; headGlow.visible = false; scene.add(headGlow);
+
+const hemi = scene.children.find(o => o.isHemisphereLight);
+const C = (h) => new THREE.Color(h);
+const SKY = [C('#cfe8ef'), C('#f2b58a'), C('#0b1628')];          // day, dusk, night
+const SUN = [C('#fff1d6'), C('#ffb27a'), C('#a9bfff')];
+const HEMI_SKY = [C('#fff6e5'), C('#ffd2b0'), C('#4d6290')], HEMI_GND = [C('#7d8f5a'), C('#6d5a50'), C('#151c2a')];
+const WATER = {
+  uDeep: [C('#2f7f93'), C('#3a6c80'), C('#0c2433')], uShallow: [C('#7cc0c6'), C('#c99a86'), C('#1b4153')],
+  uFoam: [C('#e6f6f4'), C('#ffe0c8'), C('#5d7f95')], uSand: [C('#e8d6a8'), C('#d9b08c'), C('#3f4250')],
+};
+const sunOffset = new THREE.Vector3(160, 260, 130);
+const SUN_POS = new THREE.Vector3(160, 260, 130), MOON_POS = MOON_DIR.clone().multiplyScalar(330);
+const HEAD = [C('#d9d4c0'), C('#fff6c8')], TAIL = [C('#7a2020'), C('#ff3030')];
+// three-stop blend: day -> dusk -> night as n goes 0 -> 1
+function tri(out, [a, b, c], n) { return n < 0.5 ? out.copy(a).lerp(b, n * 2) : out.copy(b).lerp(c, n * 2 - 1); }
+let night = 0, nightTarget = 0;
+function applyNight(n) {
+  tri(scene.background, SKY, n); scene.fog.color.copy(scene.background);
+  tri(sun.color, SUN, n); sun.intensity = n < 0.5 ? 2.4 - n * 2.4 : 1.2 - (n - 0.5) * 1.0;
+  sunOffset.lerpVectors(SUN_POS, MOON_POS, Math.max(0, n * 2 - 1));
+  tri(hemi.color, HEMI_SKY, n); tri(hemi.groundColor, HEMI_GND, n); hemi.intensity = 1.6 - n * 1.1;
+  for (const wm of waterMats) for (const k in WATER) tri(wm.uniforms[k].value, WATER[k], n);
+  const lit = Math.max(0, n * 1.6 - 0.6);       // lights come on as dusk turns to night
+  for (const { l, power } of NIGHT.lights) l.intensity = power * lit;
+  headMat.color.copy(HEAD[0]).lerp(HEAD[1], lit); tailMat.color.copy(TAIL[0]).lerp(TAIL[1], lit);
+  windowMat.opacity = lit; lampGlow.material.opacity = lit; headGlow.material.opacity = lit * 0.9;
+  stars.material.opacity = Math.max(0, n * 2 - 1); moon.material.opacity = stars.material.opacity;
+  windowMesh.visible = lampGlow.visible = headGlow.visible = lit > 0.01;
+  if (VIEWMODE.simple) windowMesh.visible = false;
+  stars.visible = moon.visible = stars.material.opacity > 0.01;
+  for (const h of NIGHT.hooks) h(lit, n);
+  document.body.classList.toggle('night', n > 0.5);
+}
+const modeBtn = document.getElementById('mode');
+function setNight(on) { nightTarget = on ? 1 : 0; modeBtn.textContent = on ? '☀ Day' : '☾ Night'; }
+modeBtn.onclick = () => setNight(!nightTarget);
+addEventListener('keydown', e => { if (e.key === 'n' || e.key === 'N') setNight(!nightTarget); });
+if (new URLSearchParams(location.search).has('night')) { setNight(true); night = 1; }
+applyNight(night);
+function updateHeadGlow() {
+  const a = headGlow.geometry.attributes.position;
+  vehicles.forEach((v, i) => {
+    const p = v.mesh.position, r = v.mesh.rotation.y, f = v.len / 2 + 1.2;
+    a.setXYZ(i, p.x + Math.cos(r) * f, p.y + 0.7, p.z - Math.sin(r) * f);
+  });
+  trains.forEach((T, j) => {
+    const c = T.parts[0], f = 3.6;
+    a.setXYZ(vehicles.length + j, c.visible ? c.position.x + Math.cos(c.rotation.y) * f : 0, c.visible ? c.position.y + 1.4 : -99, c.position.z - Math.sin(c.rotation.y) * f);
+  });
+  a.needsUpdate = true;
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const wm of waterMats) wm.uniforms.uTime.value = t;
+  updateVehicles(dt); updateBoats(dt, t); updateTrains(dt);
+  if (night !== nightTarget) {   // ease between day and night over ~2.5 s
+    night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2.5);
+    applyNight(night);
+  }
+  updateSignals(simTime, dt);
+  if (headGlow.visible) updateHeadGlow();
+  const a = t * 0.12;   // a plane circling the airport
+  plane.position.set(AIRPORT.x + Math.cos(a) * 120, 45 + Math.sin(a * 2) * 6, AIRPORT.z + Math.sin(a) * 120);
+  plane.rotation.set(0, -a - Math.PI, 0.35);
+  AIRPORT.beacon.rotation.y = t * 1.6;
+  if (fly) {
+    fly.t = Math.min(1, fly.t + dt / 1.6);
+    const k = ease(fly.t);
+    camera.position.lerpVectors(fly.fromPos, fly.pos, k); controls.target.lerpVectors(fly.fromTarget, fly.target, k);
+    if (fly.t >= 1) fly = null;
+  }
+  updateFollow(dt);
+  controls.update();
+  const cd = camera.position.distanceTo(controls.target);       // haze scales with zoom so the overview stays clear
+  scene.fog.near = Math.max(800, cd * 0.9); scene.fog.far = Math.max(2600, cd * 2.4);
+  const farView = cd > 1500;                                      // zoomed out: cars are specks and shadows too small to see
+  if (farView !== frame.far) {
+    frame.far = farView;
+    for (const v of vehicles) v.mesh.visible = !farView;
+    for (const c of airCabs) c.mesh.visible = !farView;
+    renderer.shadowMap.autoUpdate = !farView; renderer.shadowMap.needsUpdate = true;
+  }
+  const near = Math.min(40, Math.max(1, cd / 120));               // keep depth precision when zoomed far out
+  if (Math.abs(camera.near - near) > 0.5) { camera.near = near; camera.updateProjectionMatrix(); }
+  stars.position.copy(camera.position); moon.position.copy(camera.position).addScaledVector(MOON_DIR, 2400);
+  sun.position.copy(controls.target).add(sunOffset); sun.target.position.copy(controls.target); sun.target.updateMatrixWorld();
+  renderer.render(scene, camera);
+  updateLabels();
+  requestAnimationFrame(frame);
+}
+frame();
+// handy for inspecting the town from the browser console
+window.mincity = { renderer, warp, unwarp, airCabs, AIR_ROUTES, OVERVIEW, setNight, setFollow, tourBoats, tourBus, hillHeight, signals, approaches, lightFor, vehicles, boats, trains, edges, camera, controls, scene, THREE, isWater, bankE, POI };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
