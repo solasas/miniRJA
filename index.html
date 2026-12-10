@@ -6,7 +6,7 @@
 <title>Rajahmundry — Mini Town</title>
 <style>
   :root { --ink: #23292b; --paper: #f6f1e6; --muted: #7b7466; --accent: #d9822b;
-    --c-cultural: #d9822b; --c-heritage: #9a6b4f; --c-transport: #3b82c4; --c-food: #d6336c; --c-nature: #4f9a4a; }
+    --c-cultural: #d9822b; --c-heritage: #9a6b4f; --c-transport: #3b82c4; --c-food: #d6336c; --c-nature: #4f9a4a; --c-village: #b5523b; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #ece6d8; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
   canvas { display: block; }
@@ -142,7 +142,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- the landmarks: what each place is, for visitors ----------
-const CATS = { CULTURAL: '--c-cultural', HERITAGE: '--c-heritage', TRANSPORT: '--c-transport', FOOD: '--c-food', NATURE: '--c-nature' };
+const CATS = { CULTURAL: '--c-cultural', HERITAGE: '--c-heritage', TRANSPORT: '--c-transport', FOOD: '--c-food', NATURE: '--c-nature', VILLAGE: '--c-village' };
 const LANDMARKS = [
   { slug: 'pushkar-ghat', name: 'Pushkar Ghat', te: 'పుష్కర ఘాట్', cat: 'CULTURAL', tagline: 'Where the river festival begins',
     intro: 'The main bathing ghat on the Godavari, built for the Pushkaralu: the river festival held once every twelve years.',
@@ -248,13 +248,13 @@ const LANDMARKS = [
     intro: 'The delta between the Godavari\'s branches: coconut groves, canals and paddy fields, often called the Kerala of Andhra.',
     place: 'Below the barrage · between the Gautami and Vasishta branches', timeline: [],
     why: 'The green heart of the Godavari districts, and the source of much of their food and festivals.',
-    facts: ['Atreyapuram, the home of pootharekulu, is one of its villages: see its own page.'],
+    facts: ['Atreyapuram, one of its best-loved villages, has its own page.'],
     getting: 'Over the barrage road into the delta.' },
-  { slug: 'atreyapuram', name: 'Atreyapuram', te: 'ఆత్రేయపురం', cat: 'FOOD', tagline: 'The home of pootharekulu',
-    intro: 'A Konaseema village famous across Andhra for pootharekulu: paper-thin rice-starch sheets made on a hot upturned clay pot, then folded around sugar or jaggery, ghee and dry fruits.',
+  { slug: 'atreyapuram', name: 'Atreyapuram', te: 'ఆత్రేయపురం', cat: 'VILLAGE', tagline: 'Village life on the Godavari',
+    intro: 'A Konaseema village with the unhurried feel of rural Godavari: paddy fields and coconut groves, canals, tiled-roof homes, a village temple and bullock carts on the bund roads. Visitors often compare it to the villages of Palakkad in Kerala.',
     place: 'Konaseema · in the Godavari delta', timeline: [],
-    why: 'Whole families here make pootharekulu by hand, and it is the sweet people carry home from the Godavari districts along with khaja.',
-    facts: ['Each sheet is made by wiping rice batter across a heated, upturned pot with a cloth and peeling it off in seconds.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'Its name in Telugu means roughly "coated sheets".'],
+    why: 'It is the place to slow down and see the core village life of the Godavari delta up close, a short trip from the town.',
+    facts: ['It is also famous for pootharekulu: paper-thin rice-starch sheets, made by hand on a hot upturned pot and folded with sugar or jaggery and ghee.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'The green villages of Konaseema are a favourite location for Telugu film shoots.'],
     getting: 'Into the delta from Rajahmundry, south over the Dowleswaram barrage.' },
 ];
 LANDMARKS.forEach((l, i) => { l.n = String(i + 1).padStart(2, '0'); l.i = i; });
@@ -905,28 +905,49 @@ function updateSmoke(t) {
   instanced(new THREE.IcosahedronGeometry(1, 0), plants); instanced(unit, nets);
   place('kadiyam-nurseries', [160, 14, 215], [[160, 70, 300], [160, 2, 210]]);
 }
-// Atreyapuram: the pootharekulu village, with sheets being made on hot upturned pots
+// Atreyapuram: a delta village: paddy fields, a canal with a country boat, tiled houses, a temple, haystacks, cattle, and pootharekulu
 {
   const k = new Kit(), cx = -146, cz = 186;
-  reserveRect(cx - 18, cz - 13, cx + 16, cz + 12);
-  k.box(32, 0.3, 22, '#e6d8b8', cx, 0.15, cz);
-  for (const [x, z, r] of [[-12, -8, 0.2], [10, -7, -0.3], [-13, 7, 0.4], [11, 7, 0.1]]) {           // village houses
-    k.box(6, 3, 5, pick(['#f4e3c2', '#f7cfd8', '#cfe5bf', '#fbf3dc']), cx + x, 1.5, cz + z, r); k.cone(4.8, 2.4, '#b5523b', cx + x, 4.2, cz + z, 4, Math.PI / 4 + r);
+  reserveRect(-180, 164, -130, 206);
+  k.box(30, 0.3, 30, '#e6d8b8', cx + 1, 0.15, cz + 2);                                        // the village ground
+  for (const [x, z, r] of [[-12, -8, 0.2], [10, -7, -0.3], [-13, 7, 0.4], [11, 7, 0.1], [-4, 13, 0], [7, 14, -0.2]]) {   // tiled-roof homes with verandahs
+    const c = pick(['#f4e3c2', '#f7cfd8', '#cfe5bf', '#fbf3dc', '#dcd3f0']);
+    k.box(6, 3, 5, c, cx + x, 1.5, cz + z, r); k.cone(4.8, 2.4, '#b5523b', cx + x, 4.2, cz + z, 4, Math.PI / 4 + r);
+    k.box(6.4, 0.4, 1.6, '#9a6b4f', cx + x, 0.35, cz + z + 2.9, r);
   }
-  k.box(10, 3.4, 6, '#fff1d6', cx, 1.7, cz - 4); k.box(10.6, 0.5, 6.6, '#c2643f', cx, 3.65, cz - 4);   // the pootharekulu shop
-  k.box(8, 1, 1.4, '#f6efe0', cx, 0.8, cz - 0.6);
-  for (let i = 0; i < 5; i++) k.box(1.6, 0.12, 1.2, '#fffaf0', cx - 2.4 + i * 1.2, 1.36 + (i % 2) * 0.1, cz - 0.6);   // stacks of sheets on the counter
-  for (const dx of [-6, 0, 6]) {                                                    // the pots, upturned over the fire, each with its maker
-    const x = cx + dx, z = cz + 5;
-    k.box(2.6, 0.6, 2.6, '#6b5a48', x, 0.45, z); k.box(1.6, 0.4, 1.6, '#ff7a1a', x, 0.85, z);
-    const g = new THREE.SphereGeometry(1.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(x, 1.05, z); k.push(g, '#2b2b2b');
-    k.box(0.5, 1, 0.45, pick(['#d6336c', '#f2c14e', '#7b2cbf']), x, 0.6, z + 2.2); k.box(0.36, 0.36, 0.36, '#5b3a22', x, 1.3, z + 2.2);
-    k.box(1.2, 0.08, 1, '#fffaf0', x + 1.8, 0.6, z + 1.2);
+  k.box(9, 3, 5, '#fff1d6', cx, 1.5, cz - 4); k.box(9.6, 0.5, 5.6, '#c2643f', cx, 3.25, cz - 4);   // the pootharekulu shop
+  for (const dx of [-4, 4]) {                                                                 // women making sheets on hot upturned pots
+    const x = cx + dx, z = cz + 2;
+    k.box(2.4, 0.6, 2.4, '#6b5a48', x, 0.45, z); k.box(1.4, 0.4, 1.4, '#ff7a1a', x, 0.85, z);
+    const g = new THREE.SphereGeometry(1.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(x, 1.05, z); k.push(g, '#2b2b2b');
+    k.box(0.5, 1, 0.45, pick(['#d6336c', '#f2c14e', '#7b2cbf']), x, 0.6, z + 2.1); k.box(0.36, 0.36, 0.36, '#5b3a22', x, 1.3, z + 2.1);
   }
+  const tx = -146, tz = 170;                                                                  // the village temple, red and white walls
+  k.box(12, 0.5, 9, '#efe6d2', tx, 0.25, tz);
+  for (let i = 0; i < 6; i++) k.box(2, 1.4, 0.4, i % 2 ? '#c0392b' : '#fbf7ee', tx - 5 + i * 2, 0.95, tz + 4.3);
+  k.box(5, 3.6, 5, '#fbf7ee', tx, 2.3, tz - 1); for (let i = 0; i < 3; i++) k.box(3.6 - i, 1.2, 3.6 - i, i % 2 ? '#f2c14e' : '#fbf7ee', tx, 4.7 + i * 1.2, tz - 1);
+  k.cyl(0.25, 0.25, 1.4, '#c2963a', tx, 7.9, tz - 1, 6);
+  for (let z = 164; z < 206; z += 2) k.strip(-167, 0.12, z, -167, 0.12, z + 2, 3.2, 0.12, '#6fb5c8');   // the canal, and a footbridge over it
+  k.box(4.4, 0.5, 1.6, '#8a6b4a', -167, 0.9, 186);
+  for (let x = -178; x < -169; x += 4.5) for (let z = 166; z < 205; z += 6.5) {               // paddy fields with bunds
+    k.box(4, 0.2, 6, pick(['#9cc95a', '#b7d86a', '#8fbf4d']), x + 2, 0.2, z + 3); k.box(4.4, 0.35, 0.4, '#c9b48a', x + 2, 0.25, z + 0.1);
+  }
+  k.box(0.45, 1, 0.45, '#f5f1e6', -173, 0.6, 180); k.cone(0.8, 0.5, '#c9a46a', -173, 1.5, 180, 8); // a farmer in a hat
+  for (const [x, z] of [[-133, 196], [-131, 190], [-134, 202]]) k.cone(2.2, 4, '#d9b85c', x, 2, z, 10);   // haystacks
+  for (const [x, z, r] of [[-138, 199, 0.4], [-141, 202, -0.3], [-152, 199, 1.2]]) {            // cattle
+    k.box(2.2, 1.1, 0.9, '#f2efe6', x, 1.25, z, r); k.box(0.7, 0.7, 0.6, '#f2efe6', x + Math.cos(r) * 1.4, 1.6, z - Math.sin(r) * 1.4, r);
+    for (const o of [-0.7, 0.7]) k.box(0.2, 0.7, 0.7, '#cfc9bb', x + Math.cos(r) * o, 0.35, z - Math.sin(r) * o, r);
+  }
+  k.box(3, 0.5, 1.8, '#8a6b4a', -156, 1.1, 203); k.box(2.4, 0.9, 1.5, '#c9a46a', -156, 1.8, 203);   // a bullock cart
   k.build();
-  sign(['POOTHAREKULU', 'ఆత్రేయపురం పూతరేకులు'], '#c2643f', '#fff6e0', 8, 2.2, cx, 2.6, cz - 0.95, 0);
-  nightLight(cx, 4, cz + 5, '#ff9a3c', 30, 30);
-  place('atreyapuram', [cx, 16, cz], [[cx + 34, 36, cz + 44], [cx, 2, cz + 1]]);
+  for (const z of [-0.9, 0.9]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.2, 12), mat('#5b3a22')); w.rotation.x = Math.PI / 2; w.position.set(-156, 0.9, 203 + z); scene.add(w); }
+  for (const [x, z] of [[-164, 170], [-164, 178], [-164, 194], [-164, 202], [-136, 166], [-158, 166], [-131, 183]]) palms.push({ x, z, s: 1 + rand() * 0.3 });
+  const b = new THREE.Group(); box(5, 0.7, 1.6, '#7a4b2a', 0, 0.35, 0, b); box(1.8, 0.8, 1.3, '#e8d9b8', 0.6, 1.1, 0, b); b.position.set(-167, 0.1, 176); b.rotation.y = Math.PI / 2; scene.add(b);
+  sign(['POOTHAREKULU', 'పూతరేకులు'], '#c2643f', '#fff6e0', 6, 1.6, cx, 2.2, cz - 1.45, 0);
+  for (const o of [-2.6, 2.6]) box(0.25, 4, 0.25, '#5b3a22', -138 + o, 2, 205);
+  sign(['ATREYAPURAM', 'ఆత్రేయపురం'], '#fbf3dc', '#7a3b1f', 6.4, 2, -138, 3.4, 205.15, 0);
+  nightLight(cx, 4, cz + 2, '#ff9a3c', 30, 30); nightLight(tx, 6, tz + 4, '#ffd27a', 20, 25);
+  place('atreyapuram', [cx, 16, cz], [[cx + 36, 40, cz + 48], [cx - 4, 2, cz]]);
 }
 // 14 Konaseema: coconut groves and tiled-roof houses between the branches
 const villageHouses = [];
