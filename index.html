@@ -153,15 +153,22 @@ const LANDMARKS = [
     why: 'The ghat is the town\'s front door to the river. Festivals, daily bathers, boat rides and evening crowds all meet on these steps.',
     facts: ['The map shows the ghats as they look during Pushkaralu: steps packed with pilgrims, bathers taking the holy dip, saffron flags, and floating lamps on the river at night.', 'Rajahmundry Rose Milk, at Kotagummam junction, is a short walk up from the steps.', 'The three Godavari bridges are in full view from the ghat.'],
     getting: 'About 13 km by road from the airport.' },
-  { slug: 'godavari-bridges', name: 'The Godavari Bridges', te: 'గోదావరి వంతెనలు', cat: 'HERITAGE', tagline: 'Three bridges, a century of crossings',
-    intro: 'Three bridges cross the Godavari side by side: the old Havelock Bridge, the Road-cum-Rail Bridge and the Godavari Arch Bridge. Together they are the picture most people keep of Rajahmundry.',
+  { slug: 'godavari-arch-bridge', name: 'Godavari Arch Bridge', te: 'గోదావరి ఆర్చ్ వంతెన', cat: 'HERITAGE', tagline: 'Bowstring arches that light up the river at night',
+    intro: 'The newest of Rajahmundry\'s three Godavari bridges: a railway bridge of bowstring-arch spans carrying the Howrah–Chennai main line. After dark its arches are lit up in colour and shine on the water.',
+    place: 'Across the Godavari · between Havelock Bridge and the Road-cum-Rail Bridge',
+    timeline: [['1900', 'Havelock Bridge opens, the first railway bridge across the Godavari here.'],
+      ['1997', 'The Godavari Arch Bridge opens and takes over the main line; Havelock Bridge is retired.'],
+      ['Today', 'Lit up at night, the arches are one of the best-known sights of the riverfront.']],
+    why: 'It carries the busy Chennai–Howrah main line over one of India\'s widest rivers, and its arches have become the picture postcard of Rajahmundry.',
+    facts: ['Switch to night mode (☾ or the N key) to see the arches light up in changing colours.', 'Havelock Bridge\'s old stone piers still stand in the river beside it.'],
+    getting: 'Best seen from Pushkar Ghat, especially after sunset, or from a boat on the river.' },
+  { slug: 'road-cum-rail-bridge', name: 'Road-cum-Rail Bridge', te: 'రోడ్ కమ్ రైల్ వంతెన', cat: 'HERITAGE', tagline: 'Trains below, traffic on top',
+    intro: 'A double-decker steel truss bridge across the Godavari: trains run on the lower deck and road traffic on the upper deck, joining Rajahmundry with Kovvur.',
     place: 'Across the Godavari · Rajahmundry to Kovvur',
-    timeline: [['1900', 'Havelock Bridge opens, carrying the railway across the river.'],
-      ['1974', 'The Road-cum-Rail Bridge opens, with a road deck above the railway. It is about 4 km long.'],
-      ['1997', 'The Godavari Arch Bridge, a bowstring-arch railway bridge, takes over and Havelock is retired.']],
-    why: 'For more than a century these bridges have carried the main railway line between Chennai and Howrah over one of India\'s widest rivers, and joined the two Godavari districts.',
-    facts: ['The Road-cum-Rail Bridge is one of the longest of its kind in Asia.', 'Havelock Bridge\'s stone piers still stand in the river.'],
-    getting: 'Best seen from Pushkar Ghat or from a boat on the river.' },
+    timeline: [['1974', 'The bridge opens, with a road deck above the railway. It is about 4 km long.']],
+    why: 'For decades it has been the main road link between the two Godavari districts, and it still carries trains and traffic at the same time.',
+    facts: ['It is one of the longest road-cum-rail bridges in Asia.', 'On the map a train crosses on the lower deck while cars and buses drive over the top.'],
+    getting: 'Drive across it from the north end of town towards Kovvur.' },
   { slug: 'kotilingala-ghat', name: 'Kotilingala Ghat', te: 'కోటిలింగాల ఘాట్', cat: 'CULTURAL', tagline: 'A wide ghat and its temple',
     intro: 'One of the largest ghats on the Godavari, beside the Kotilingeswara temple, and a main bathing place during Pushkaralu.',
     place: 'Riverfront · south of Pushkar Ghat', timeline: [],
@@ -413,9 +420,9 @@ const X = [-20, 60, 140], Z = [-160, -125, -40, 30, 100, 165];
 for (const x of X) for (const z of Z) nd(`${x},${z}`, x, z);
 nd('-20,-95', -20, -95);
 for (const z of [-95, -40, 30, 100, 150]) nd(`r${z}`, -88, z);
-nd('K1', -240, -125); nd('K2', -240, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238);
+nd('K1', -252, -125); nd('K2', -252, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238);
 const EDGES = [];
-function edge(a, b, deck = 2.6) { EDGES.push({ a: NODES.get(a), b: NODES.get(b), deck, cars: [] }); }
+function edge(a, b, deck = 2.6, rk = 5) { EDGES.push({ a: NODES.get(a), b: NODES.get(b), deck, rk, cars: [] }); }
 const chain = (ids, deck) => { for (let i = 1; i < ids.length; i++) edge(ids[i - 1], ids[i], deck); };
 for (const x of X) chain((x === -20 ? [-160, -125, -95, -40, 30, 100, 165] : Z).map(z => `${x},${z}`));
 for (const z of [-160, -125]) chain(X.map(x => `${x},${z}`));
@@ -423,14 +430,14 @@ for (const z of [-40, 30, 100]) chain([`r${z}`, ...X.map(x => `${x},${z}`)]);
 edge('140,-40', 'T'); edge('r-95', '-20,-95');
 chain(['r-95', 'r-40', 'r30', 'r100', 'r150']);
 chain(['r150', '-20,165', '60,165', '140,165', 'E1']);
-edge('K1', '-20,-125', 7);                    // the Road-cum-Rail Bridge
+edge('K1', '-20,-125', 9, 3.4);               // the Road-cum-Rail Bridge: the road runs on its upper deck
 edge('r150', 'K2', 3.2);                      // over the barrage
 edge('K1', 'K2'); chain(['140,165', 'S1', 'S2', 'E1']); chain(['-20,165', 'C1', 'C2']);
 // height along each edge: lifted onto a deck where it crosses water, with ramps
 for (const e of EDGES) {
   const L = Math.hypot(e.b.x - e.a.x, e.b.z - e.a.z), n = Math.max(2, Math.ceil(L / 2));
   const wet = []; for (let i = 0; i <= n; i++) wet.push(isWater(e.a.x + (e.b.x - e.a.x) * i / n, e.a.z + (e.b.z - e.a.z) * i / n, 2));
-  const ramp = Math.ceil(e.deck * 5 / (L / n)), h = new Array(n + 1).fill(0);
+  const ramp = Math.ceil(e.deck * e.rk / (L / n)), h = new Array(n + 1).fill(0);
   wet.forEach((w, i) => { if (!w) return; for (let k = Math.max(0, i - ramp); k <= Math.min(n, i + ramp); k++) h[k] = Math.max(h[k], e.deck * (1 - Math.abs(k - i) / (ramp + 1))); });
   h[0] = h[n] = 0;
   Object.assign(e, { L, n, h, wet });
@@ -456,7 +463,7 @@ const lamps = [];
       if (isWater(x, z)) continue;
       k.cyl(0.18, 0.22, 5, '#5d6166', x, h + 2.5, z, 6); lamps.push(new THREE.Vector3(x, h + 5.2, z));
     }
-    if (e.deck !== 7) for (let i = 0; i <= e.n; i += 4) if (e.wet[i] && e.h[i] > 1) { const s = e.L * i / e.n; k.box(1.6, e.h[i], 5, '#b4b1a9', e.a.x + dx * s, e.h[i] / 2, e.a.z + dz * s, Math.atan2(-dz, dx)); }
+    if (e.deck < 7) for (let i = 0; i <= e.n; i += 4) if (e.wet[i] && e.h[i] > 1) { const s = e.L * i / e.n; k.box(1.6, e.h[i], 5, '#b4b1a9', e.a.x + dx * s, e.h[i] / 2, e.a.z + dz * s, Math.atan2(-dz, dx)); }
   }
   for (const n of NODES.values()) k.box(9, 0.27, 9, '#62676c', n.x, 0.15, n.z);
   k.build();
@@ -464,6 +471,7 @@ const lamps = [];
 
 // ---------- the railway: across the Arch Bridge and through the station ----------
 const RAIL_Z = -75;
+const archLights = { pts: [], kind: [] };
 const railH = x => { const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); return 7 * Math.min(1, smooth(w0 - 30, w0, x), 1 - smooth(w1, w1 + 34, x)); };
 {
   const k = new Kit();
@@ -481,23 +489,66 @@ const railH = x => { const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); return 7 * Ma
     for (const o of [-3, 3]) {
       const pts = []; for (let t = 0; t <= 1.0001; t += 0.1) pts.push(new THREE.Vector3(x0 + sl * t, 7.4 + Math.sin(Math.PI * t) * 8, RAIL_Z + o));
       k.tube(pts, 0.45, '#ece7da', 20);
+      for (let j = 0; j <= 16; j++) { const t = j / 16; archLights.pts.push(new THREE.Vector3(x0 + sl * t, 7.9 + Math.sin(Math.PI * t) * 8, RAIL_Z + o)); archLights.kind.push(1); }
       for (let t = 0.15; t < 0.9; t += 0.14) k.box(0.18, Math.sin(Math.PI * t) * 8, 0.18, '#d6d0c2', x0 + sl * t, 7.4 + Math.sin(Math.PI * t) * 4, RAIL_Z + o);
     }
   }
   k.box(3.2, 7, 6, '#b8b2a5', w1, 3.5, RAIL_Z);
+  for (let x = w0; x <= w1; x += 2.5) for (const o of [-3.6, 3.6]) { archLights.pts.push(new THREE.Vector3(x, 7.6, RAIL_Z + o)); archLights.kind.push(0); }
   // Havelock Bridge: the old stone piers, still standing in the river
   const HZ = -100, v0 = westB(HZ), v1 = eastB(HZ);
   for (let x = v0 + 4; x < v1 - 2; x += 10) { k.box(2.8, 6.5, 5, '#b07a55', x, 3.25, HZ); k.box(3.4, 0.6, 5.6, '#9a6b4f', x, 6.7, HZ); }
   // the Road-cum-Rail Bridge: a steel truss with the road on top and rails below
   const RZ = -125, r0 = westB(RZ), r1 = eastB(RZ);
-  k.strip(r0, 3.6, RZ, r1, 3.6, RZ, 5, 0.6, '#7d8b96');
+  const TR = '#6f8796';
+  k.strip(r0 - 2, 3.4, RZ, r1 + 2, 3.4, RZ, 9.6, 0.5, '#5f7480');                  // the lower (rail) deck
   for (let x = r0; x < r1 - 1; x += 12) {
-    k.box(2.6, 7, 6, '#a9a59b', x, 3.5, RZ);
+    k.box(3, 3.2, 10.4, '#a9a59b', x, 1.6, RZ);                                     // piers stop under the rail deck
     for (const o of [-4.6, 4.6]) {
-      k.strip(x, 8, RZ + o, x + 12, 8, RZ + o, 0.35, 0.35, '#7d8b96');
-      k.strip(x, 3.6, RZ + o, x + 12, 3.6, RZ + o, 0.35, 0.35, '#7d8b96');
-      k.strip(x, 3.6, RZ + o, x + 6, 8, RZ + o, 0.3, 0.3, '#7d8b96'); k.strip(x + 6, 8, RZ + o, x + 12, 3.6, RZ + o, 0.3, 0.3, '#7d8b96');
+      k.strip(x, 8.4, RZ + o, x + 12, 8.4, RZ + o, 0.4, 0.4, TR);
+      k.strip(x, 3.7, RZ + o, x + 12, 3.7, RZ + o, 0.4, 0.4, TR);
+      k.box(0.3, 4.7, 0.3, TR, x, 6.05, RZ + o);
+      k.strip(x, 3.7, RZ + o, x + 6, 8.4, RZ + o, 0.3, 0.3, TR); k.strip(x + 6, 8.4, RZ + o, x + 12, 3.7, RZ + o, 0.3, 0.3, TR);
     }
+    k.box(0.4, 0.4, 9.6, TR, x, 8.4, RZ);
+  }
+  k.build();
+}
+
+// the Arch Bridge lit up at night: lights along every arch and both sides of the deck, changing colour, mirrored in the river
+const archCol = new THREE.BufferAttribute(new Float32Array(archLights.pts.length * 3), 3);
+const archMat = glowMat('#ffffff', 3.4); archMat.vertexColors = true;
+const archGlow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(archLights.pts).setAttribute('color', archCol), archMat);
+const reflMat = glowMat('#ffffff', 5.5); reflMat.vertexColors = true;
+const reflGlow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(archLights.pts.map(p => new THREE.Vector3(p.x, 0.3, RAIL_Z + 4 + (p.y - 7) * 1.1))).setAttribute('color', archCol), reflMat);
+archGlow.visible = reflGlow.visible = false; scene.add(archGlow, reflGlow);
+NIGHT.hooks.push(lit => { archMat.opacity = lit; reflMat.opacity = lit * 0.3; archGlow.visible = reflGlow.visible = lit > 0.01; });
+{ const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); ['#ff4fa3', '#4fc3ff', '#b06cff', '#ffcf4f'].forEach((c, i) => nightLight(w0 + (w1 - w0) * (i + 0.5) / 4, 12, RAIL_Z + 6, c, 40, 60)); }
+const _hc = new THREE.Color(), DECK = new THREE.Color('#ffe2a8');
+function updateArchLights(t) {
+  if (!archGlow.visible) return;
+  archLights.pts.forEach((p, i) => {
+    if (archLights.kind[i]) { const h = t * 0.06 + p.x * 0.006; _hc.setHSL(((h % 1) + 1) % 1, 0.9, 0.62); } else _hc.copy(DECK);
+    archCol.setXYZ(i, _hc.r, _hc.g, _hc.b);
+  });
+  archCol.needsUpdate = true;
+}
+
+// the second line: over the lower deck of the Road-cum-Rail Bridge, into its own platform at the station
+const rail2 = new THREE.CatmullRomCurve3([[-268, -152], [-246, -141], [-228, -129], [-214, -125], [-101, -125], [-84, -123], [-67, -113], [-51, -98], [-37, -90], [-20, -88], [56, -88]]
+  .map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+const rail2H = x => x < -150 ? 3.9 * smooth(-240, -215, x) : 3.9 * (1 - smooth(-101, -76, x));
+const RAIL2_L = rail2.getLength(), rail2Pts = rail2.getSpacedPoints(Math.ceil(RAIL2_L / 2));
+rail2Pts.forEach(p => { p.y = rail2H(p.x); });
+const rail2Poly = rail2Pts.filter((_, i) => i % 3 === 0 || i === rail2Pts.length - 1).map(p => [p.x, p.z]);
+const nearRail2 = (x, z) => distToPoly(x, z, rail2Poly);
+{
+  const k = new Kit();
+  for (let i = 1; i < rail2Pts.length; i++) {
+    const a = rail2Pts[i - 1], b = rail2Pts[i], L = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
+    k.strip(a.x, a.y + 0.2, a.z, b.x, b.y + 0.2, b.z, 4.4, 0.4, '#a89f8e');
+    for (const o of [-1, 1]) k.strip(a.x + nx * o, a.y + 0.55, a.z + nz * o, b.x + nx * o, b.y + 0.55, b.z + nz * o, 0.22, 0.2, '#5a5550');
+    if (i % 2 === 0) k.box(0.6, 0.15, 3.2, '#6b5a48', a.x, a.y + 0.43, a.z, Math.atan2(-(b.z - a.z), b.x - a.x));
   }
   k.build();
 }
@@ -554,7 +605,8 @@ function boatMesh(color = '#c0392b') {
   place('pushkar-ghat', [x0 - 8, 16, -53], [[x0 + 40, 40, -10], [x0 - 8, 2, -53]]);
 }
 // 02 the bridges
-place('godavari-bridges', [-158, 26, -100], [[-60, 70, -10], [-158, 6, -100]]);
+place('godavari-arch-bridge', [(westB(-75) + eastB(-75)) / 2, 30, -75], [[-62, 42, -6], [-160, 8, -78]]);
+place('road-cum-rail-bridge', [(westB(-125) + eastB(-125)) / 2, 24, -125], [[-78, 34, -84], [-162, 5, -126]]);
 // 03 Kotilingala Ghat with the Kotilingeswara gopuram
 {
   const k = new Kit(), z0 = 108, z1 = 138, x0 = ghatSteps(k, z0, z1);
@@ -742,7 +794,7 @@ const villageHouses = [];
     if (rand() < 0.07) villageHouses.push({ x, z, ry: rand() * 3 });
     else palms.push({ x, z, s: 0.8 + rand() * 0.5 });
   }
-  for (let i = 0; i < 160; i++) { const z = -150 + rand() * 300, x = -H + 4 + rand() * (westB(z) - 8 + H); if (!isWater(x, z, 3) && nearRoad(x, z) > 6) palms.push({ x, z, s: 0.8 + rand() * 0.5 }); }
+  for (let i = 0; i < 160; i++) { const z = -150 + rand() * 300, x = -H + 4 + rand() * (westB(z) - 8 + H); if (!isWater(x, z, 3) && nearRoad(x, z) > 6 && nearRail2(x, z) > 6) palms.push({ x, z, s: 0.8 + rand() * 0.5 }); }
   const k = new Kit();
   k.box(9, 2.4, 6, '#f4e3c2', -150, 1.2, 228); k.box(9.6, 0.4, 6.6, '#c2643f', -150, 2.6, 228);    // a pootharekulu shop
   k.build();
@@ -776,7 +828,7 @@ const buildings = [], roofs = [];
   const WALLS = ['#f3ead3', '#efe1c0', '#f7cfd8', '#cfe5bf', '#a9d8d6', '#fbf3dc', '#f2c98a', '#dcd3f0', '#ffe0b2'];
   for (let x = -82; x < 172; x += 8.5) for (let z = -156; z < 160; z += 8.5) {
     const px = x + (rand() - 0.5) * 2, pz = z + (rand() - 0.5) * 2;
-    if (nearRoad(px, pz) < 8 || !isFree(px, pz, 5) || Math.abs(pz - RAIL_Z) < 10 || isWater(px, pz, 4)) continue;
+    if (nearRoad(px, pz) < 8 || !isFree(px, pz, 5) || Math.abs(pz - RAIL_Z) < 10 || nearRail2(px, pz) < 8 || isWater(px, pz, 4)) continue;
     if (px > 62 && px < 136 && pz > 104 && pz < 158) { if (rand() < 0.5) trees.push({ x: px, z: pz, s: 1.3 + rand() * 0.6, y: 0, c: pick(['#5f9a48', '#4f8a3e']) }); continue; }   // the park
     if (rand() < 0.12) { trees.push({ x: px, z: pz, s: 1 + rand() * 0.5, y: 0, c: '#5f9a48' }); continue; }
     const cd = Math.hypot(px - 40, pz + 10), h = 3 + rand() * 5 + 10 * Math.exp(-cd * cd / 9000) * rand();
@@ -789,7 +841,7 @@ const buildings = [], roofs = [];
   instanced(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4).scale(1.414, 1, 1.414).translate(0, 0.5, 0), roofs);
   for (const e of EDGES) {                         // street trees
     const dx = (e.b.x - e.a.x) / e.L, dz = (e.b.z - e.a.z) / e.L;
-    for (let s = 18; s < e.L - 8; s += 22) { const x = e.a.x + dx * s + dz * 6, z = e.a.z + dz * s - dx * 6; if (!isWater(x, z, 2) && isFree(x, z, 2) && heightOn(e, s) < 0.2) trees.push({ x, z, s: 0.9, y: 0, c: '#6aa553' }); }
+    for (let s = 18; s < e.L - 8; s += 22) { const x = e.a.x + dx * s + dz * 6, z = e.a.z + dz * s - dx * 6; if (!isWater(x, z, 2) && isFree(x, z, 2) && heightOn(e, s) < 0.2 && nearRail2(x, z) > 5) trees.push({ x, z, s: 0.9, y: 0, c: '#6aa553' }); }
   }
 }
 // trees and palms, instanced
@@ -854,6 +906,24 @@ function updateTrain(dt) {
   if ((before - 46) * (train.s - 46) < 0 && train.dir > 0 || (before + 2) * (train.s + 2) < 0 && train.dir < 0) train.wait = 6;   // stop at the platform
   if (train.s > H + 60 || train.s < -H - 60) { train.dir = -train.dir; train.wait = 3; }
   train.parts.forEach((p, i) => { const x = train.s - train.dir * i * 9.2; p.position.set(x, railH(x) + 0.5, RAIL_Z); p.visible = Math.abs(x) < H - 4; });
+}
+// the second train: shuttles over the Road-cum-Rail Bridge's lower deck into the station's inner platform
+const train2 = { parts: [], s: -20, dir: 1, wait: 0 };
+for (let i = 0; i < 5; i++) { const g = new THREE.Group(); box(8.6, 2.6, 2.8, i ? '#2e7d5b' : '#c0392b', 0, 2.1, 0, g); box(8.6, 0.4, 2.9, i ? '#efe3c8' : '#f2c200', 0, 3.6, 0, g); scene.add(g); train2.parts.push(g); }
+const _t2 = new THREE.Vector3();
+function updateTrain2(dt) {
+  if (train2.wait > 0) train2.wait -= dt;
+  else {
+    train2.s += train2.dir * 15 * dt;
+    if (train2.s > RAIL2_L - 3) { train2.s = RAIL2_L - 3; train2.dir = -1; train2.wait = 8; }
+    if (train2.s < -20) { train2.s = -20; train2.dir = 1; train2.wait = 5; }
+  }
+  train2.parts.forEach((p, i) => {
+    const s = train2.s - i * 9.2; p.visible = s > 6;
+    if (!p.visible) return;
+    const u = s / RAIL2_L; rail2.getPointAt(u, _t2); p.position.set(_t2.x, rail2H(_t2.x) + 0.5, _t2.z);
+    rail2.getTangentAt(u, _t2); p.rotation.y = Math.atan2(-_t2.z, _t2.x);
+  });
 }
 // boats: the tour launch in the gorge, country boats on the river
 const boats = [];
@@ -993,7 +1063,7 @@ function project(v, elx) {
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  updateVehicles(dt); updateTrain(dt); updateBoats(dt, t); updateCrowd(t); updatePlane(dt);
+  updateVehicles(dt); updateTrain(dt); updateTrain2(dt); updateArchLights(t); updateBoats(dt, t); updateCrowd(t); updatePlane(dt);
   beacon.rotation.y = t * 1.6;
   for (const c of clouds) { c.g.position.x += c.v * dt; if (c.g.position.x > H + 120) c.g.position.x = -H - 120; }
   if (night !== nightTarget) { night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2); applyNight(night); }
