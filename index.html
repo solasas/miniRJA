@@ -160,8 +160,17 @@ const LANDMARKS = [
       ['1997', 'The Godavari Arch Bridge opens and takes over the main line; Havelock Bridge is retired.'],
       ['Today', 'Lit up at night, the arches are one of the best-known sights of the riverfront.']],
     why: 'It carries the busy Chennai–Howrah main line over one of India\'s widest rivers, and its arches have become the picture postcard of Rajahmundry.',
-    facts: ['Switch to night mode (☾ or the N key) to see the arches light up in changing colours.', 'Havelock Bridge\'s old stone piers still stand in the river beside it.'],
+    facts: ['Switch to night mode (☾ or the N key) to see the arches light up in changing colours.', 'Havelock Bridge, which it replaced, still stands just downstream past Pushkar Ghat.'],
     getting: 'Best seen from Pushkar Ghat, especially after sunset, or from a boat on the river.' },
+  { slug: 'havelock-bridge', name: 'Havelock Bridge', te: 'హేవ్‌లాక్ వంతెన', cat: 'HERITAGE', tagline: 'The first railway bridge over the Godavari',
+    intro: 'The oldest of the three bridges: a line of steel trusses on stone piers that carried trains across the Godavari for nearly a century, and still stands in the river beside Pushkar Ghat.',
+    place: 'Across the Godavari · just downstream of Pushkar Ghat',
+    timeline: [['1900', 'Havelock Bridge opens, carrying the railway across the Godavari at Rajahmundry for the first time.'],
+      ['1997', 'The Godavari Arch Bridge takes over the main line and Havelock Bridge is retired.'],
+      ['Today', 'Out of railway use, its old spans and piers still stand, and it now carries a pipeline.']],
+    why: 'For almost a hundred years it was the railway\'s only way across the river here, and it is the heritage bridge of the town\'s riverfront.',
+    facts: ['It is named after Sir Arthur Havelock, Governor of Madras when it opened.', 'Its stone piers sit in a long line across the river, best seen from Pushkar Ghat.'],
+    getting: 'Walk down to Pushkar Ghat: the bridge is right beside it.' },
   { slug: 'road-cum-rail-bridge', name: 'Road-cum-Rail Bridge', te: 'రోడ్ కమ్ రైల్ వంతెన', cat: 'HERITAGE', tagline: 'Trains below, traffic on top',
     intro: 'A double-decker steel truss bridge across the Godavari: trains run on the lower deck and road traffic on the upper deck, joining Rajahmundry with Kovvur.',
     place: 'Across the Godavari · downstream of Havelock Bridge · Rajahmundry to Kovvur',
@@ -499,7 +508,23 @@ const railH = x => { const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); return 7 * Ma
   for (let x = w0; x <= w1; x += 2.5) for (const o of [-3.6, 3.6]) { archLights.pts.push(new THREE.Vector3(x, 7.6, RAIL_Z + o)); archLights.kind.push(0); }
   // Havelock Bridge: the old stone piers, still standing in the river
   const HZ = -32, v0 = westB(HZ), v1 = eastB(HZ);
-  for (let x = v0 + 4; x < v1 - 2; x += 10) { k.box(2.8, 6.5, 5, '#b07a55', x, 3.25, HZ); k.box(3.4, 0.6, 5.6, '#9a6b4f', x, 6.7, HZ); }
+  // stone piers with the old steel through-trusses still on top, and the pipeline it now carries
+  const hp = []; for (let x = v0 + 4; x < v1 - 2; x += 10) hp.push(x);
+  for (const x of hp) { k.box(3, 1.4, 6, '#8a7558', x, 0.7, HZ); k.box(2.6, 6.4, 5.2, '#b59c77', x, 3.2, HZ); for (let y = 2; y < 6; y += 1.5) k.box(2.66, 0.1, 5.26, '#9c8461', x, y, HZ); k.box(3, 0.5, 5.6, '#9c8461', x, 6.6, HZ); }
+  const STEEL = '#59585a';
+  for (let i = 1; i < hp.length; i++) {
+    const a = hp[i - 1] + 0.6, b = hp[i] - 0.6, p = (b - a) / 5, yb = 7.1, yt = 10.4;
+    k.strip(a, yb - 0.15, HZ, b, yb - 0.15, HZ, 4.2, 0.3, '#3d4247');
+    for (const o of [-2.1, 2.1]) {
+      const z = HZ + o;
+      k.strip(a, yb, z, b, yb, z, 0.3, 0.3, STEEL); k.strip(a + p, yt, z, b - p, yt, z, 0.3, 0.3, STEEL);
+      k.strip(a, yb, z, a + p, yt, z, 0.28, 0.28, STEEL); k.strip(b, yb, z, b - p, yt, z, 0.28, 0.28, STEEL);
+      for (let j = 1; j < 5; j++) k.box(0.16, yt - yb, 0.16, STEEL, a + j * p, (yb + yt) / 2, z);
+      for (let j = 1; j < 4; j++) j < 2.5 ? k.strip(a + j * p, yt, z, a + (j + 1) * p, yb, z, 0.12, 0.12, STEEL) : k.strip(a + (j + 1) * p, yt, z, a + j * p, yb, z, 0.12, 0.12, STEEL);
+    }
+    for (let j = 1; j < 5; j++) k.box(0.16, 0.16, 4.3, STEEL, a + j * p, yt, HZ);
+  }
+  k.strip(hp[0] - 8, 7.8, HZ + 1, hp.at(-1) + 8, 7.8, HZ + 1, 0.7, 0.7, '#6f7f86');
   // the Road-cum-Rail Bridge: a steel truss with the road on top and rails below
   const RZ = -5, r0 = westB(RZ), r1 = eastB(RZ);
   const TR = '#6f8796';
@@ -608,6 +633,7 @@ function boatMesh(color = '#c0392b') {
 }
 // 02 the bridges
 place('godavari-arch-bridge', [(westB(-75) + eastB(-75)) / 2, 30, -75], [[-72, 38, -18], [-165, 8, -80]]);
+place('havelock-bridge', [(westB(-32) + eastB(-32)) / 2, 22, -32], [[-82, 30, 6], [-160, 6, -34]]);
 place('road-cum-rail-bridge', [(westB(-5) + eastB(-5)) / 2, 24, -5], [[-78, 34, 38], [-162, 5, -6]]);
 // 03 Kotilingala Ghat with the Kotilingeswara gopuram
 {
