@@ -233,6 +233,12 @@ const LANDMARKS = [
     why: 'The most dramatic stretch of the Godavari, and the trip most visitors to Rajahmundry want to make.',
     facts: ['The launches board near Gonduru and turn at Perantalapalli, with its riverside Shiva temple and ashram.', 'Boats stop during floods, so check with APTDC before going.', 'In real life it is a day trip upriver; here it sits at the top of the map.'],
     getting: 'By road to the boarding point, then about 19 km by boat.' },
+  { slug: 'maredumilli', name: 'Maredumilli', te: 'మారేడుమిల్లి', cat: 'NATURE', tagline: 'A hill station in the Eastern Ghats',
+    intro: 'A forest village high in the Eastern Ghats, known for its waterfalls, cool air, coffee and pepper gardens, forest eco-stays and tribal culture.',
+    place: 'Eastern Ghats · north-east of Rajahmundry', timeline: [],
+    why: 'The nearest real hill escape from the Godavari plains: thick forest, streams and waterfalls, and nights under the trees.',
+    facts: ['Bamboo chicken, chicken cooked inside a bamboo stem over an open fire, is the local speciality.', 'Waterfalls around it include Jalatarangini and Amruthadhara.', 'The forest department runs eco-tourism stays and nature trails here.', 'In real life it is a drive of a few hours into the hills; here it sits in the hills at the top of the map.'],
+    getting: 'By road from Rajahmundry through Rampachodavaram.' },
   { slug: 'kadiyam-nurseries', name: 'Kadiyam Nurseries', te: 'కడియం నర్సరీలు', cat: 'NATURE', tagline: 'A town of plants',
     intro: 'Some 600–800 plant nurseries on about 3,000 acres across six villages, sending saplings, flowers and ornamental plants across India and abroad.',
     place: 'Kadiyam · south of the town', timeline: [],
@@ -242,8 +248,14 @@ const LANDMARKS = [
     intro: 'The delta between the Godavari\'s branches: coconut groves, canals and paddy fields, often called the Kerala of Andhra.',
     place: 'Below the barrage · between the Gautami and Vasishta branches', timeline: [],
     why: 'The green heart of the Godavari districts, and the source of much of their food and festivals.',
-    facts: ['Atreyapuram, in the delta, is famous for pootharekulu: a paper-thin rice-starch sweet folded around sugar or jaggery and ghee.'],
+    facts: ['Atreyapuram, the home of pootharekulu, is one of its villages: see its own page.'],
     getting: 'Over the barrage road into the delta.' },
+  { slug: 'atreyapuram', name: 'Atreyapuram', te: 'ఆత్రేయపురం', cat: 'FOOD', tagline: 'The home of pootharekulu',
+    intro: 'A Konaseema village famous across Andhra for pootharekulu: paper-thin rice-starch sheets made on a hot upturned clay pot, then folded around sugar or jaggery, ghee and dry fruits.',
+    place: 'Konaseema · in the Godavari delta', timeline: [],
+    why: 'Whole families here make pootharekulu by hand, and it is the sweet people carry home from the Godavari districts along with khaja.',
+    facts: ['Each sheet is made by wiping rice batter across a heated, upturned pot with a cloth and peeling it off in seconds.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'Its name in Telugu means roughly "coated sheets".'],
+    getting: 'Into the delta from Rajahmundry, south over the Dowleswaram barrage.' },
 ];
 LANDMARKS.forEach((l, i) => { l.n = String(i + 1).padStart(2, '0'); l.i = i; });
 
@@ -435,7 +447,7 @@ const X = [-20, 60, 140], Z = [-160, -125, -40, 30, 100, 165];
 for (const x of X) for (const z of Z) nd(`${x},${z}`, x, z);
 nd('-20,-95', -20, -95); nd('-20,-5', -20, -5);
 for (const z of [-95, -40, 30, 100, 150]) nd(`r${z}`, -88, z);
-nd('K1', -252, -5); nd('K2', -252, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238);
+nd('K1', -252, -5); nd('K2', -252, 150); nd('T', 182, -40); nd('S1', 140, 240); nd('S2', 245, 240); nd('E1', 245, 165); nd('C1', -20, 250); nd('C2', -150, 238); nd('A1', -145, 202);
 const EDGES = [];
 function edge(a, b, deck = 2.6, rk = 5) { EDGES.push({ a: NODES.get(a), b: NODES.get(b), deck, rk, cars: [] }); }
 const chain = (ids, deck) => { for (let i = 1; i < ids.length; i++) edge(ids[i - 1], ids[i], deck); };
@@ -448,7 +460,7 @@ chain(['r150', '-20,165', '60,165', '140,165', 'E1']);
 edge('K1', '-20,-5', 9);                        // the Road-cum-Rail Bridge: the road runs on its upper deck,
 EDGES.at(-1).hfn = x => 9 * Math.min(clamp((x + 250) / 26), clamp((-40 - x) / 44));   // level over the river, then down to the street
 edge('r150', 'K2', 3.2);                      // over the barrage
-edge('K1', 'K2'); chain(['140,165', 'S1', 'S2', 'E1']); chain(['-20,165', 'C1', 'C2']);
+edge('K1', 'K2'); chain(['140,165', 'S1', 'S2', 'E1']); chain(['-20,165', 'C1', 'C2', 'A1']);
 // height along each edge: lifted onto a deck where it crosses water, with ramps
 for (const e of EDGES) {
   const L = Math.hypot(e.b.x - e.a.x, e.b.z - e.a.z), n = Math.max(2, Math.ceil(L / 2));
@@ -819,6 +831,32 @@ let launch;
   scene.add(launch);
   place('papikondalu', [gorgeC(-215), 50, -215], [[gorgeC(-200) + 90, 80, -140], [gorgeC(-215), 10, -215]]);
 }
+// Maredumilli: a hill station in the eastern hills, with a waterfall, eco-stay huts, coffee rows and a viewpoint
+{
+  const k = new Kit(), hy = (x, z) => hillH(x, z);
+  const fx = 128, fz = -200, base = hy(fx, fz + 6), top = base + 16;             // the waterfall: a cliff with water falling down its face
+  k.box(16, top, 7, '#8a7f72', fx, top / 2, fz); k.box(12, 2, 5, '#9a8f80', fx - 2, top + 1, fz - 1);
+  k.box(4.2, top - base + 0.5, 0.5, '#dff3f7', fx, (top + base) / 2, fz + 3.6);
+  k.box(3, top - base, 0.3, '#ffffff', fx, (top + base) / 2, fz + 3.9);
+  k.cyl(6, 6, 0.4, '#6fb5c8', fx, base + 0.2, fz + 8, 18); k.cyl(2.6, 3, 0.5, '#f4fbfd', fx, base + 0.4, fz + 5, 12);
+  for (let z = fz - 4; z > fz - 30; z -= 2) { const x = fx + Math.sin(z * 0.2) * 2; k.strip(x, hy(x, z) + 0.6, z, x, hy(x, z - 2) + 0.6, z - 2, 2.4, 0.3, '#6fb5c8'); }   // the stream feeding it
+  const huts = [[100, -212], [108, -218], [94, -222], [104, -228]];                 // bamboo eco-stay huts
+  for (const [x, z] of huts) { const y = hy(x, z); k.box(6, 1.2, 6, '#7a5a3c', x, y + 0.6, z); k.box(4.4, 3, 4.4, '#c9a46a', x, y + 2.6, z); k.cone(4.4, 3.4, '#8a6b3a', x, y + 5.8, z); }
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) { const x = 140 + c * 2.4, z = -214 - r * 3; k.box(1.8, 1.4, 1.8, '#2f6b35', x, hy(x, z) + 0.7, z); }   // coffee rows
+  const vx = 170, vz = -246, vy = hy(vx, vz);                                     // a viewpoint pavilion on the peak
+  for (const [dx, dz] of [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) k.box(0.5, 4, 0.5, '#7a5a3c', vx + dx, vy + 2, vz + dz);
+  k.cone(4.8, 3, '#8a6b3a', vx, vy + 5.4, vz);
+  k.build();
+  const sy = hy(110, -206);
+  for (const o of [-3, 3]) box(0.3, 5, 0.3, '#5b3a22', 110 + o, sy + 2.5, -206);
+  sign(['MAREDUMILLI', 'మారేడుమిల్లి'], '#2f6b35', '#ffffff', 7, 2.2, 110, sy + 4.4, -205.8, 0);
+  nightLight(102, hy(102, -220) + 6, -220, '#ffb35c', 30, 40);
+  for (let i = trees.length - 1; i >= 0; i--) {                                    // clear the trees off the huts, the falls and the coffee
+    const t = trees[i];
+    if ((t.x > 88 && t.x < 162 && t.z > -232 && t.z < -196) || (Math.abs(t.x - fx) < 14 && t.z > -200 && t.z < -182) || Math.hypot(t.x - vx, t.z - vz) < 7) trees.splice(i, 1);
+  }
+  place('maredumilli', [112, hy(112, -215) + 22, -215], [[175, base + 55, -150], [115, base + 4, -212]]);
+}
 // 13 Kadiyam nurseries: bright beds, potted rows, shade nets and polyhouses
 {
   const beds = [], pots = [], plants = [], nets = [];
@@ -836,20 +874,40 @@ let launch;
   instanced(new THREE.IcosahedronGeometry(1, 0), plants); instanced(unit, nets);
   place('kadiyam-nurseries', [160, 14, 215], [[160, 70, 300], [160, 2, 210]]);
 }
+// Atreyapuram: the pootharekulu village, with sheets being made on hot upturned pots
+{
+  const k = new Kit(), cx = -146, cz = 186;
+  reserveRect(cx - 18, cz - 13, cx + 16, cz + 12);
+  k.box(32, 0.3, 22, '#e6d8b8', cx, 0.15, cz);
+  for (const [x, z, r] of [[-12, -8, 0.2], [10, -7, -0.3], [-13, 7, 0.4], [11, 7, 0.1]]) {           // village houses
+    k.box(6, 3, 5, pick(['#f4e3c2', '#f7cfd8', '#cfe5bf', '#fbf3dc']), cx + x, 1.5, cz + z, r); k.cone(4.8, 2.4, '#b5523b', cx + x, 4.2, cz + z, 4, Math.PI / 4 + r);
+  }
+  k.box(10, 3.4, 6, '#fff1d6', cx, 1.7, cz - 4); k.box(10.6, 0.5, 6.6, '#c2643f', cx, 3.65, cz - 4);   // the pootharekulu shop
+  k.box(8, 1, 1.4, '#f6efe0', cx, 0.8, cz - 0.6);
+  for (let i = 0; i < 5; i++) k.box(1.6, 0.12, 1.2, '#fffaf0', cx - 2.4 + i * 1.2, 1.36 + (i % 2) * 0.1, cz - 0.6);   // stacks of sheets on the counter
+  for (const dx of [-6, 0, 6]) {                                                    // the pots, upturned over the fire, each with its maker
+    const x = cx + dx, z = cz + 5;
+    k.box(2.6, 0.6, 2.6, '#6b5a48', x, 0.45, z); k.box(1.6, 0.4, 1.6, '#ff7a1a', x, 0.85, z);
+    const g = new THREE.SphereGeometry(1.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(x, 1.05, z); k.push(g, '#2b2b2b');
+    k.box(0.5, 1, 0.45, pick(['#d6336c', '#f2c14e', '#7b2cbf']), x, 0.6, z + 2.2); k.box(0.36, 0.36, 0.36, '#5b3a22', x, 1.3, z + 2.2);
+    k.box(1.2, 0.08, 1, '#fffaf0', x + 1.8, 0.6, z + 1.2);
+  }
+  k.build();
+  sign(['POOTHAREKULU', 'ఆత్రేయపురం పూతరేకులు'], '#c2643f', '#fff6e0', 8, 2.2, cx, 2.6, cz - 0.95, 0);
+  nightLight(cx, 4, cz + 5, '#ff9a3c', 30, 30);
+  place('atreyapuram', [cx, 16, cz], [[cx + 34, 36, cz + 44], [cx, 2, cz + 1]]);
+}
 // 14 Konaseema: coconut groves and tiled-roof houses between the branches
 const villageHouses = [];
 {
   for (let i = 0; i < 1400; i++) {
     const x = -H + 4 + rand() * (H + 40), z = 158 + rand() * 100;
-    if (isWater(x, z, 2) || nearRoad(x, z) < 6 || x > 60) continue;
+    if (isWater(x, z, 2) || nearRoad(x, z) < 6 || !isFree(x, z, 3) || x > 60) continue;
     if (rand() < 0.07) villageHouses.push({ x, z, ry: rand() * 3 });
     else palms.push({ x, z, s: 0.8 + rand() * 0.5 });
   }
   for (let i = 0; i < 160; i++) { const z = -150 + rand() * 300, x = -H + 4 + rand() * (westB(z) - 8 + H); if (!isWater(x, z, 3) && nearRoad(x, z) > 6 && nearRail2(x, z) > 6) palms.push({ x, z, s: 0.8 + rand() * 0.5 }); }
-  const k = new Kit();
-  k.box(9, 2.4, 6, '#f4e3c2', -150, 1.2, 228); k.box(9.6, 0.4, 6.6, '#c2643f', -150, 2.6, 228);    // a pootharekulu shop
-  k.build();
-  place('konaseema', [-150, 18, 215], [[-90, 70, 290], [-150, 2, 215]]);
+  place('konaseema', [-168, 18, 232], [[-96, 70, 300], [-155, 2, 220]]);
 }
 
 // the Pushkaralu crowd as two instanced meshes: one person = a body tinted per instance and a darker head
