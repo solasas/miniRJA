@@ -624,23 +624,34 @@ const railH = x => { const w0 = westB(RAIL_Z), w1 = eastB(RAIL_Z); return 7 * Ma
   for (let x = w0; x <= w1; x += 2.5) for (const o of [-3.6, 3.6]) { archLights.pts.push(new THREE.Vector3(x, 7.6, RAIL_Z + o)); archLights.kind.push(0); }
   // Havelock Bridge: the old stone piers, still standing in the river
   const HZ = -32, v0 = westB(HZ), v1 = eastB(HZ);
-  // stone piers with the old steel through-trusses still on top, and the pipeline it now carries
+  // a long row of tall, slender masonry piers with rounded cutwaters, carrying low lattice deck girders (no overhead truss),
+  // retired since 1997: weathered, a few shrubs on the piers, and the pipeline laid along the top
   const hp = []; for (let x = v0 + 4; x < v1 - 2; x += 10) hp.push(x);
-  for (const x of hp) { k.box(3, 1.4, 6, '#8a7558', x, 0.7, HZ); k.box(2.6, 6.4, 5.2, '#b59c77', x, 3.2, HZ); for (let y = 2; y < 6; y += 1.5) k.box(2.66, 0.1, 5.26, '#9c8461', x, y, HZ); k.box(3, 0.5, 5.6, '#9c8461', x, 6.6, HZ); }
-  const STEEL = '#59585a';
-  for (let i = 1; i < hp.length; i++) {
-    const a = hp[i - 1] + 0.6, b = hp[i] - 0.6, p = (b - a) / 5, yb = 7.1, yt = 10.4;
-    k.strip(a, yb - 0.15, HZ, b, yb - 0.15, HZ, 4.2, 0.3, '#3d4247');
-    for (const o of [-2.1, 2.1]) {
-      const z = HZ + o;
-      k.strip(a, yb, z, b, yb, z, 0.3, 0.3, STEEL); k.strip(a + p, yt, z, b - p, yt, z, 0.3, 0.3, STEEL);
-      k.strip(a, yb, z, a + p, yt, z, 0.28, 0.28, STEEL); k.strip(b, yb, z, b - p, yt, z, 0.28, 0.28, STEEL);
-      for (let j = 1; j < 5; j++) k.box(0.16, yt - yb, 0.16, STEEL, a + j * p, (yb + yt) / 2, z);
-      for (let j = 1; j < 4; j++) j < 2.5 ? k.strip(a + j * p, yt, z, a + (j + 1) * p, yb, z, 0.12, 0.12, STEEL) : k.strip(a + (j + 1) * p, yt, z, a + j * p, yb, z, 0.12, 0.12, STEEL);
-    }
-    for (let j = 1; j < 5; j++) k.box(0.16, 0.16, 4.3, STEEL, a + j * p, yt, HZ);
+  const PIER = '#ad9673', BAND = '#937c5b', PH = 8;
+  for (const [n, x] of hp.entries()) {
+    k.box(3.2, 1.2, 6.4, '#8a7558', x, 0.6, HZ);                                             // footing at the waterline
+    k.box(2.2, PH, 4.4, PIER, x, PH / 2, HZ);
+    for (const o of [-2.2, 2.2]) k.cyl(1.1, 1.1, PH, PIER, x, PH / 2, HZ + o, 10);            // rounded cutwaters, upstream and down
+    for (let y = 1.6; y < PH - 0.5; y += 1.3) k.box(2.26, 0.09, 4.46, BAND, x, y, HZ);         // stone courses
+    k.box(2.9, 0.45, 7.2, BAND, x, PH + 0.22, HZ);                                          // the capping
+    if (n % 3 === 1) k.cone(0.9, 1.3, '#5f8f45', x + 0.6, PH + 1.1, HZ - 2.6, 6);             // a shrub rooted in the old stonework
   }
-  k.strip(hp[0] - 8, 7.8, HZ + 1, hp.at(-1) + 8, 7.8, HZ + 1, 0.7, 0.7, '#6f7f86');
+  const GIR = '#5d5752', g0 = PH + 0.45, g1 = g0 + 1.7;
+  for (let i = 1; i < hp.length; i++) {
+    const a = hp[i - 1] + 1.2, b = hp[i] - 1.2, P = 8, p = (b - a) / P;
+    k.strip(a, g0 + 0.15, HZ, b, g0 + 0.15, HZ, 3.8, 0.2, '#4a4643');                       // the deck between the girders
+    for (const o of [-1.8, 1.8]) {
+      const z = HZ + o;
+      k.strip(a, g0, z, b, g0, z, 0.26, 0.3, GIR); k.strip(a, g1, z, b, g1, z, 0.26, 0.3, GIR);       // chords
+      for (const x of [a, b]) k.box(0.3, g1 - g0, 0.26, GIR, x, (g0 + g1) / 2, z);
+      for (let j = 0; j < P; j++) {                                                        // the criss-cross lattice web
+        k.strip(a + j * p, g0, z, a + (j + 1) * p, g1, z, 0.1, 0.1, GIR);
+        k.strip(a + j * p, g1, z, a + (j + 1) * p, g0, z, 0.1, 0.1, GIR);
+      }
+    }
+  }
+  k.strip(hp[0] - 6, g1 + 0.45, HZ + 0.9, hp.at(-1) + 6, g1 + 0.45, HZ + 0.9, 0.7, 0.7, '#7d8a90');   // the pipeline
+  for (const x of hp) k.box(0.4, 0.5, 0.4, '#6d7478', x, g1 + 0.1, HZ + 0.9);
   // the Road-cum-Rail Bridge: a steel truss with the road on top and rails below
   const RZ = -5, r0 = westB(RZ), r1 = eastB(RZ);
   const TR = '#6f8796';
