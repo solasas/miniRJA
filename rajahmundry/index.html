@@ -239,6 +239,13 @@ const LANDMARKS = [
     place: 'Jail Road · by the Central Jail',
     timeline: [['Tapeswaram', 'The business began in Tapeswaram, a delta village known for its khaja.'], ['Today', 'It has several shops in Rajahmundry, including one on Jail Road by the Central Jail.']],
     why: 'Khaja is the sweet visitors carry home from the Godavari districts.', facts: [], getting: 'Opposite the Central Jail.' },
+  { slug: 'atreyapuram-pootharekulu', name: 'Atreyapuram Pootharekulu', te: 'ఆత్రేయపురం పూతరేకులు', cat: 'FOOD', tagline: 'Paper-thin sweets made on a hot clay pot',
+    desc: ["In the lanes of Atreyapuram, women sit beside small wood fires with clay pots turned upside down over the flames. A cloth dipped in thin rice batter is drawn quickly across the hot pot, and a sheet as fine as tissue paper peels away a moment later.", "The sheets are brushed with ghee, layered with powdered sugar or jaggery, sometimes with cashews and dry fruit, and folded into neat little packets. They melt the moment you bite into them, and a box of them is the gift every visitor to the Godavari is asked to bring home."],
+    intro: 'Pootharekulu, the paper-thin rice sweet of Atreyapuram: sheets made by hand on an upturned clay pot, then folded with ghee and sugar or jaggery.',
+    place: 'Atreyapuram · Konaseema · in the Godavari delta', timeline: [],
+    why: 'It is the delta\'s most famous sweet and a living village craft: whole families in Atreyapuram make and sell pootharekulu, and boxes of them travel from here to Telugu homes around the world.',
+    facts: ['The name is usually explained as "pootha" (coating) and "reku" (sheet): a coated sheet.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'Classic fillings are sugar or jaggery with ghee; newer shops also make dry-fruit, chocolate and sugar-free versions.', 'On the map, look for the two women at their hot pots in front of the POOTHAREKULU shop in the village.'],
+    getting: 'In Atreyapuram village: into the delta from Rajahmundry, south over the Dowleswaram barrage. Pootharekulu are also sold in sweet shops across Rajahmundry.' },
   { slug: 'mg-road', name: 'MG Road, Danavaipeta', te: 'ఎం.జి. రోడ్, దానవాయిపేట', cat: 'SHOPPING', tagline: 'The town\'s high street for branded shopping',
     desc: ["Danavaipeta's MG Road is where Rajahmundry dresses up. Big glass showrooms line both sides of the street: silk-saree houses with mannequins in Kanchipuram and Uppada silks, gleaming gold jewellers, brand outlets, mobile stores, cafés and a shopping mall.", "The street is busiest in the evening, when the signs light up, families come out to shop and the cafés fill. In the weeks before festivals and the wedding season, it is packed from end to end. It is the town's answer to Bengaluru's MG Road, with a Godavari flavour."],
     intro: 'MG Road in Danavaipeta, one of Rajahmundry\'s posh neighbourhoods, is the town\'s upmarket shopping street: branded showrooms, silk saree and jewellery houses, a mall and cafés, often called Rajahmundry\'s own answer to MG Road in Bengaluru.',
@@ -314,7 +321,7 @@ const LANDMARKS = [
     intro: 'A Konaseema village with the unhurried feel of rural Godavari: paddy fields and coconut groves, canals, tiled-roof homes, a village temple and bullock carts on the bund roads. Visitors often compare it to the villages of Palakkad in Kerala.',
     place: 'Konaseema · in the Godavari delta', timeline: [],
     why: 'It is the place to slow down and see the core village life of the Godavari delta up close, a short trip from the town.',
-    facts: ['It is also famous for pootharekulu: paper-thin rice-starch sheets, made by hand on a hot upturned pot and folded with sugar or jaggery and ghee.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'The green villages of Konaseema are a favourite location for Telugu film shoots.'],
+    facts: ['It is also famous for pootharekulu: paper-thin rice-starch sheets, made by hand on a hot upturned pot and folded with sugar or jaggery and ghee. They have their own page under Food.', 'Atreyapuram pootharekulu have a GI (Geographical Indication) tag.', 'The green villages of Konaseema are a favourite location for Telugu film shoots.'],
     getting: 'Into the delta from Rajahmundry, south over the Dowleswaram barrage.' },
 ];
 LANDMARKS.forEach((l, i) => { l.n = String(i + 1).padStart(2, '0'); l.i = i; });
@@ -1167,7 +1174,12 @@ function updateSmoke(t) {
   for (const o of [-2.6, 2.6]) box(0.25, 4, 0.25, '#5b3a22', -138 + o, 2, 205);
   sign(['ATREYAPURAM', 'ఆత్రేయపురం'], '#fbf3dc', '#7a3b1f', 6.4, 2, -138, 3.4, 205.15, 0);
   nightLight(cx, 4, cz + 2, '#ff9a3c', 30, 30); nightLight(tx, 6, tz + 4, '#ffd27a', 20, 25);
-  place('atreyapuram', [cx, 16, cz], [[cx + 36, 40, cz + 48], [cx - 4, 2, cz]]);
+  place('atreyapuram', [-168, 16, 182], [[cx + 36, 40, cz + 48], [cx - 4, 2, cz]]);
+  place('atreyapuram-pootharekulu', [cx, 13, cz - 4], [[cx + 12, 13, cz + 22], [cx, 1.5, cz]]);
+  for (const [x, z] of [[cx - 5.6, cz - 0.4], [cx + 5.6, cz - 0.4]]) {                     // a counter of folded, wrapped pootharekulu
+    box(2.2, 0.9, 1, '#9a6b4f', x, 0.45, z);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2 - (i > 1 ? 1 : 0); j++) box(0.9, 0.22, 0.6, j % 2 ? '#fff6e0' : '#f4e3b4', x - 0.5 + j * 1 + (i > 1 ? 0.5 : 0), 1.01 + i * 0.23, z, scene, false);
+  }
 }
 // 14 Konaseema: coconut groves and tiled-roof houses between the branches
 const villageHouses = [];
