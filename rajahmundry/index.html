@@ -323,6 +323,13 @@ const LANDMARKS = [
     why: 'The green heart of the Godavari districts, and the source of much of their food and festivals.',
     facts: ['Atreyapuram, one of its best-loved villages, has its own page.'],
     getting: 'Over the barrage road into the delta.' },
+  { slug: 'vadapalli-temple', name: 'Vadapalli Venkateswara Temple', te: 'వాడపల్లి వెంకటేశ్వర స్వామి ఆలయం', cat: 'CULTURAL', tagline: 'The Tirupati of Konaseema',
+    desc: ["On the bank of the Godavari, among the coconut groves of Konaseema, a tall painted rajagopuram rises over the river and marks the temple of Sri Venkateswara Swamy at Vadapalli. Inside the red-and-white walls, a golden vimana shines over the sanctum.", "On Saturdays the village fills with pilgrims: families arriving by car and bus, devotees in saffron completing their vows, bathers on the ghats and stalls of flowers, coconuts and prasadam along the lane. Many people know it simply as the Tirupati of Konaseema."],
+    intro: 'The temple of Sri Venkateswara Swamy at Vadapalli, on the bank of the Godavari in Konaseema, widely known as Konaseema Tirupati.',
+    place: 'Vadapalli · on the Godavari bank · near Atreyapuram, Konaseema', timeline: [],
+    why: 'For many families in the Godavari districts it is the nearest home of Lord Venkateswara, and one of the busiest pilgrim temples in the delta.',
+    facts: ['Local legend says the deity, carved in red sandalwood, came floating down the Godavari and was found here.', 'Saturdays are the busiest days; many devotees vow to visit on seven Saturdays in a row.', 'It is close to Atreyapuram, so a trip can take in the temple, the village and its pootharekulu together.', 'Switch to night mode to see lamps glowing on the temple ghats.'],
+    getting: 'South from Rajahmundry across the Dowleswaram barrage into Konaseema, then via Atreyapuram to Vadapalli; buses run from the RTC Complex.' },
   { slug: 'atreyapuram', name: 'Atreyapuram', te: 'ఆత్రేయపురం', cat: 'VILLAGE', tagline: 'Village life on the Godavari',
     desc: ["Atreyapuram is the Godavari village at its most peaceful: paddy fields stretching out under the sky, coconut palms leaning over canals, tiled-roof houses, a village temple and bullock carts on the bund roads.", "Mornings start slowly, with cattle heading to the fields and women drawing kolams at their doorsteps. In the lanes, home kitchens turn out its famous pootharekulu, paper-thin rice sheets folded with sugar or jaggery and ghee. It is the kind of place that makes you want to stay a little longer."],
     intro: 'A Konaseema village with the unhurried feel of rural Godavari: paddy fields and coconut groves, canals, tiled-roof homes, a village temple and bullock carts on the bund roads. Visitors often compare it to the villages of Palakkad in Kerala.',
@@ -1257,6 +1264,44 @@ function updateSmoke(t) {
     box(2.2, 0.9, 1, '#9a6b4f', x, 0.45, z);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2 - (i > 1 ? 1 : 0); j++) box(0.9, 0.22, 0.6, j % 2 ? '#fff6e0' : '#f4e3b4', x - 0.5 + j * 1 + (i > 1 ? 0.5 : 0), 1.01 + i * 0.23, z, scene, false);
   }
+}
+// Vadapalli: the Venkateswara temple on the Gautami bank, "the Tirupati of Konaseema": a rajagopuram facing the river, a golden vimana, and bathing ghats
+{
+  const k = new Kit(), cx = -127, cz = 232, ex = cx + 13;                                    // ex: the east wall, facing the river
+  reserveRect(cx - 16, cz - 14, cx + 26, cz + 14);
+  k.box(30, 0.4, 22, '#ece2cc', cx, 0.2, cz);                                                // the temple court
+  for (let i = 0; i < 15; i++) for (const z of [cz - 10.8, cz + 10.8]) k.box(2, 1.6, 0.6, i % 2 ? '#c0392b' : '#fbf7ee', cx - 14 + i * 2, 1, z);   // red and white walls
+  for (let i = 0; i < 11; i++) { const z = cz - 10 + i * 2; if (Math.abs(z - cz) > 3.5) k.box(0.6, 1.6, 2, i % 2 ? '#c0392b' : '#fbf7ee', ex, 1, z); k.box(0.6, 1.6, 2, i % 2 ? '#c0392b' : '#fbf7ee', cx - 15, 1, z); }
+  // the rajagopuram over the east gate: a solid base, five painted tiers, a barrel-vault crown with golden kalasams
+  k.box(5, 5, 9, '#f6ecd6', ex, 2.5, cz);
+  const tierC = ['#f6ecd6', '#f3d9a8', '#f6ecd6', '#e9c9c0', '#f6ecd6'];
+  for (let i = 0; i < 5; i++) { const w = 4.6 - i * 0.62, d = 8.4 - i * 1.15; k.box(w, 1.7, d, tierC[i], ex, 5.85 + i * 1.7, cz); k.box(w + 0.3, 0.25, d + 0.3, '#c99a4a', ex, 5.1 + i * 1.7, cz); }
+  { const g = new THREE.CylinderGeometry(1.1, 1.1, 3.4, 12, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateY(Math.PI / 2); g.translate(ex, 14.25, cz); k.push(g, '#f3d9a8'); }
+  for (const o of [-1.2, 0, 1.2]) k.cone(0.32, 1.1, '#e0a92e', ex, 15.9, cz + o, 8);
+  k.box(0.3, 3.4, 2.6, '#5b3a22', ex + 2.45, 1.7, cz);                                       // the gate doors
+  // inside: the gold flagstaff, a pillared mandapam, and the sanctum under a golden vimana
+  k.box(1.6, 1, 1.6, '#c99a4a', cx + 6, 0.9, cz); k.cyl(0.2, 0.26, 10, '#e0a92e', cx + 6, 6, cz, 8); k.box(1, 0.5, 1, '#e0a92e', cx + 6, 11.2, cz);
+  k.box(9, 0.5, 9, '#efe6d2', cx - 1, 0.45, cz);
+  for (const x of [-4.5, -1, 2.5]) for (const z of [-4, 4]) k.box(0.6, 3.6, 0.6, '#fbf7ee', cx + x, 2.5, cz + z);
+  k.box(9.6, 0.6, 9.6, '#f6ecd6', cx - 1, 4.6, cz);
+  k.box(6, 4.4, 6, '#fbf7ee', cx - 9, 2.4, cz);
+  for (let i = 0; i < 3; i++) k.box(5 - i * 1.3, 1.3, 5 - i * 1.3, i % 2 ? '#f2c14e' : '#e0a92e', cx - 9, 5.25 + i * 1.3, cz);
+  { const g = new THREE.SphereGeometry(1.1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(cx - 9, 8.55, cz); k.push(g, '#e0a92e'); }
+  k.cone(0.35, 1.2, '#e0a92e', cx - 9, 9.9, cz, 8);
+  // the ghats down to the Gautami
+  for (let i = 0; i < 8; i++) k.box(1.6, 0.9 - i * 0.1, 18, '#d9cfba', ex + 3.3 + i * 1.6, (0.9 - i * 0.1) / 2, cz);
+  for (const o of [-9.4, 9.4]) k.box(14, 1.4, 0.8, '#c9bea6', ex + 8.5, 0.7, cz + o);
+  for (const [x, z, c] of [[-6, -7, '#f2c94c'], [-3, 6, '#d35400'], [3, -6, '#fbf7ee'], [9, 5, '#c0392b'], [4, 7, '#2e8b57'], [-12, -6, '#6c3483']]) {   // devotees, many in saffron for the Saturday vow
+    k.box(0.45, 1, 0.45, c, cx + x, 0.9, cz + z); k.box(0.34, 0.34, 0.34, '#5b3a22', cx + x, 1.6, cz + z);
+  }
+  people(k, ex + 7, cz - 4, 7, 8); people(k, ex + 9, cz + 5, 6, 7);
+  k.build();
+  sign(['VADAPALLI', 'వాడపల్లి'], '#fbf3dc', '#9a3412', 4.4, 1.5, ex + 2.62, 4.2, cz, Math.PI / 2);
+  for (const [x, z] of [[-17, -16], [-10, 16], [2, 16], [-18, 12], [14, -16]]) palms.push({ x: cx + x, z: cz + z, s: 1.05 });
+  nightLight(cx - 9, 10, cz, '#ffcf6b', 30, 34); nightLight(ex + 4, 6, cz, '#ffb35c', 26, 30);
+  const lamps2 = []; for (let i = 0; i < 9; i++) lamps2.push(new THREE.Vector3(ex + 4 + i * 1.3, 0.9 - i * 0.1 + 0.3, cz - 8 + (i % 3) * 8));
+  const dg = new THREE.Points(new THREE.BufferGeometry().setFromPoints(lamps2), glowMat('#ffb347', 3.4)); scene.add(dg); NIGHT.hooks.push(lit => { dg.material.opacity = lit; });
+  place('vadapalli-temple', [ex, 19, cz], [[cx + 62, 40, cz + 44], [cx, 6, cz]]);
 }
 // 14 Konaseema: coconut groves and tiled-roof houses between the branches
 const villageHouses = [];
