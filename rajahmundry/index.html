@@ -1244,14 +1244,28 @@ for (let i = 0; i < 9; i++) {
 
 // ---------- traffic ----------
 const TYPES = { car: 3.2, bus: 6.4, auto: 1.9 };
+// wheels: a dark tyre with a pale hub, turned so the axle runs across the vehicle; they spin as it drives
+const tyreGeo = new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2), hubGeo = new THREE.CylinderGeometry(0.45, 0.45, 1.06, 10).rotateX(Math.PI / 2);
+function wheel(g, x, y, z, r, w = 0.32) {
+  const t = new THREE.Mesh(tyreGeo, mat('#2a2a2a')); t.scale.set(r, r, w); t.position.set(x, y, z); t.castShadow = true;
+  const h = new THREE.Mesh(hubGeo, mat('#c9c6bd')); t.add(h); g.add(t); (g.userData.wheels ||= []).push(t); return t;
+}
 function makeVehicle(type) {
   const g = new THREE.Group();
-  if (type === 'bus') { box(6.4, 1.2, 2.1, '#c9302c', 0, 0.95, 0, g); box(6.4, 1, 2.1, '#f1e6cc', 0, 2, 0, g); box(6.4, 0.2, 2.1, '#e7dcc0', 0, 2.6, 0, g); }
-  else if (type === 'auto') { box(1.9, 0.8, 1.2, '#1f1f1f', 0, 0.6, 0, g); box(1.5, 0.6, 1.15, '#f2c200', -0.1, 1.3, 0, g); }
-  else { const c = pick(['#f5f5f5', '#c0392b', '#7f8c8d', '#2c3e50', '#d4ac0d', '#1e8449', '#2b6cb0']); box(3.2, 0.8, 1.6, c, 0, 0.6, 0, g); box(1.8, 0.65, 1.45, c, -0.2, 1.3, 0, g); }
+  if (type === 'bus') {
+    box(6.4, 1.2, 2.1, '#c9302c', 0, 1.25, 0, g); box(6.4, 1, 2.1, '#f1e6cc', 0, 2.3, 0, g); box(6.4, 0.2, 2.1, '#e7dcc0', 0, 2.9, 0, g);
+    for (const x of [-2.1, 2.1]) for (const z of [-1, 1]) wheel(g, x, 0.5, z, 0.5, 0.36);
+  } else if (type === 'auto') {
+    box(1.9, 0.8, 1.2, '#1f1f1f', 0, 0.85, 0, g); box(1.5, 0.6, 1.15, '#f2c200', -0.1, 1.55, 0, g);
+    wheel(g, 0.75, 0.3, 0, 0.3, 0.22); for (const z of [-0.6, 0.6]) wheel(g, -0.6, 0.3, z, 0.3, 0.22);
+  } else {
+    const c = pick(['#f5f5f5', '#c0392b', '#7f8c8d', '#2c3e50', '#d4ac0d', '#1e8449', '#2b6cb0']);
+    box(3.2, 0.8, 1.6, c, 0, 0.8, 0, g); box(1.8, 0.65, 1.45, c, -0.2, 1.5, 0, g);
+    for (const x of [-1.05, 1.05]) for (const z of [-0.78, 0.78]) wheel(g, x, 0.36, z, 0.36, 0.26);
+  }
   scene.add(g); return g;
 }
-for (const [x, z] of parkedBuses) { const b = makeVehicle('bus'); b.position.set(x, 0.2, z); b.rotation.y = Math.PI / 2; }
+for (const [x, z] of parkedBuses) { const b = makeVehicle('bus'); b.position.set(x, 0, z); b.rotation.y = Math.PI / 2; }
 const vehicles = [];
 for (let i = 0; i < 56; i++) {
   const type = i % 7 === 0 ? 'bus' : i % 3 === 0 ? 'auto' : 'car', e = pick(EDGES);
@@ -1266,6 +1280,7 @@ function updateVehicles(dt) {
     const want = gap < c.len + 4 ? 0 : c.vmax;
     c.v += clamp(want - c.v, -30 * dt, 8 * dt);
     c.s += c.v * dt * c.dir;
+    for (const w of c.mesh.userData.wheels) w.rotation.z -= c.v * dt / w.scale.x;
     if (c.s > c.e.L || c.s < 0) {                   // at a junction: carry on, avoiding a U-turn where possible
       const node = c.s > c.e.L ? c.e.b : c.e.a;
       const opts = node.edges.filter(x => x !== c.e), ne = opts.length ? pick(opts) : c.e;
@@ -1273,13 +1288,13 @@ function updateVehicles(dt) {
       c.e = ne; c.dir = ne.a === node ? 1 : -1; c.s = c.dir > 0 ? 0 : ne.L; ne.cars.push(c);
     }
     const e = c.e, dx = (e.b.x - e.a.x) / e.L, dz = (e.b.z - e.a.z) / e.L, side = -(e.w || 8) * 0.26 * c.dir;     // keep left
-    c.mesh.position.set(e.a.x + dx * c.s + dz * side, heightOn(e, c.s) + 0.25, e.a.z + dz * c.s - dx * side);
+    c.mesh.position.set(e.a.x + dx * c.s + dz * side, heightOn(e, c.s) + 0.05, e.a.z + dz * c.s - dx * side);
     c.mesh.rotation.y = Math.atan2(-dz * c.dir, dx * c.dir);
   }
 }
 // the train: a locomotive and coaches, stopping at the station
 const train = { parts: [], s: -H - 60, dir: 1, wait: 0 };
-for (let i = 0; i < 6; i++) { const g = new THREE.Group(); box(8.6, 2.6, 2.8, i ? '#b5473a' : '#2b6cb0', 0, 2.1, 0, g); box(8.6, 0.4, 2.9, i ? '#e7dcc0' : '#f2c200', 0, 3.6, 0, g); scene.add(g); train.parts.push(g); }
+for (let i = 0; i < 6; i++) { const g = new THREE.Group(); box(8.6, 2.6, 2.8, i ? '#b5473a' : '#2b6cb0', 0, 2.1, 0, g); box(8.6, 0.4, 2.9, i ? '#e7dcc0' : '#f2c200', 0, 3.6, 0, g); for (const x of [-3, -2, 2, 3]) for (const z of [-1.1, 1.1]) wheel(g, x, 0.55, z, 0.45, 0.3); scene.add(g); train.parts.push(g); }
 function updateTrain(dt) {
   if (train.wait > 0) { train.wait -= dt; return; }
   const before = train.s;
@@ -1290,7 +1305,7 @@ function updateTrain(dt) {
 }
 // the second train: shuttles over the Road-cum-Rail Bridge's lower deck into the station's inner platform
 const train2 = { parts: [], s: -20, dir: 1, wait: 0 };
-for (let i = 0; i < 5; i++) { const g = new THREE.Group(); box(8.6, 2.6, 2.8, i ? '#2e7d5b' : '#c0392b', 0, 2.1, 0, g); box(8.6, 0.4, 2.9, i ? '#efe3c8' : '#f2c200', 0, 3.6, 0, g); scene.add(g); train2.parts.push(g); }
+for (let i = 0; i < 5; i++) { const g = new THREE.Group(); box(8.6, 2.6, 2.8, i ? '#2e7d5b' : '#c0392b', 0, 2.1, 0, g); box(8.6, 0.4, 2.9, i ? '#efe3c8' : '#f2c200', 0, 3.6, 0, g); for (const x of [-3, -2, 2, 3]) for (const z of [-1.1, 1.1]) wheel(g, x, 0.55, z, 0.45, 0.3); scene.add(g); train2.parts.push(g); }
 const _t2 = new THREE.Vector3();
 function updateTrain2(dt) {
   if (train2.wait > 0) train2.wait -= dt;
@@ -1458,7 +1473,7 @@ function frame() {
   if (night !== nightTarget) { night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), dt / 2); applyNight(night); }
   if (headGlow.material.opacity > 0.01) {
     const a = headGlow.geometry.attributes.position;
-    vehicles.forEach((v, i) => { const p = v.mesh.position, r = v.mesh.rotation.y, f = v.len / 2 + 1; a.setXYZ(i, p.x + Math.cos(r) * f, p.y + 0.7, p.z - Math.sin(r) * f); });
+    vehicles.forEach((v, i) => { const p = v.mesh.position, r = v.mesh.rotation.y, f = v.len / 2 + 1; a.setXYZ(i, p.x + Math.cos(r) * f, p.y + 0.9, p.z - Math.sin(r) * f); });
     a.needsUpdate = true;
   }
   if (fly) {
