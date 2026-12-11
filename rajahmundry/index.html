@@ -112,6 +112,15 @@
   #legend button.off { opacity: 0.35; }
   #hint { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 10px; letter-spacing: 2.5px; color: var(--muted); white-space: nowrap; pointer-events: none; text-shadow: 0 0 4px #f4eee0, 0 0 8px #f4eee0; }
   body.night #hint { color: #8a93a3; text-shadow: none; }
+  #follow { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 12px; background: var(--ink); color: var(--paper);
+    border-radius: 999px; padding: 8px 8px 8px 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.22); z-index: 4; font-size: 14px; white-space: nowrap; }
+  #follow.on { display: flex; }
+  #follow .dot { width: 8px; height: 8px; border-radius: 50%; background: #e0475b; animation: pulse 1.4s infinite; }
+  #follow .keys { font: 500 10.5px ui-monospace, Menlo, monospace; letter-spacing: 1.5px; opacity: 0.6; }
+  #follow button { border: 0; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.12); color: inherit; cursor: pointer; font-size: 13px; }
+  #follow button:hover { background: rgba(255,255,255,0.25); }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+  body.paged #follow { display: none; }
   .mk.dim { opacity: 0.18; pointer-events: none; }
   body.paged #legend, body.paged #hint { display: none; }
   body.night #legend { background: rgba(28,38,56,0.92); }
@@ -141,8 +150,9 @@
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <div id="markers"></div>
 <button id="explore"><span class="dot"></span><span class="mono" style="font-size:13px">Explore the city</span><span class="car">⌃</span></button>
+<div id="follow"><span class="dot"></span><span>Following <b id="followName"></b></span><span class="keys">F · NEXT &nbsp; ESC · STOP</span><button id="followStop" title="Stop following">✕</button></div>
 <div id="legend"><div class="mono">MAP LEGEND</div></div>
-<div id="hint" class="mono">DRAG · ORBIT &nbsp;/&nbsp; SCROLL · ZOOM &nbsp;/&nbsp; RIGHT-DRAG · PAN &nbsp;/&nbsp; WASD · MOVE &nbsp;/&nbsp; Q E · TURN &nbsp;/&nbsp; CLICK · LANDMARKS &nbsp;/&nbsp; N · NIGHT</div>
+<div id="hint" class="mono">DRAG · ORBIT &nbsp;/&nbsp; SCROLL · ZOOM &nbsp;/&nbsp; RIGHT-DRAG · PAN &nbsp;/&nbsp; WASD · MOVE &nbsp;/&nbsp; Q E · TURN &nbsp;/&nbsp; F · FOLLOW &nbsp;/&nbsp; CLICK · LANDMARKS &nbsp;/&nbsp; N · NIGHT</div>
 <div id="list"><header><h2 class="serif">Explore the city</h2><span class="mono" id="count"></span></header><div class="grid"></div></div>
 <div id="page"></div>
 <button id="back" class="mono">← Back to city</button>
@@ -1410,7 +1420,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.getElementById('back').onclick = () => { location.hash = '#/'; };
-document.getElementById('resetBtn').onclick = () => { if (current) location.hash = '#/'; else flyTo(HOME.pos.clone(), HOME.target.clone()); };
+document.getElementById('resetBtn').onclick = () => { stopFollow(); if (current) location.hash = '#/'; else flyTo(HOME.pos.clone(), HOME.target.clone()); };
 document.getElementById('menuBtn').onclick = () => document.getElementById('menu').classList.toggle('on');
 document.getElementById('aboutBtn').onclick = () => { document.getElementById('about').classList.add('on'); document.getElementById('menu').classList.remove('on'); };
 document.getElementById('aboutClose').onclick = () => document.getElementById('about').classList.remove('on');
@@ -1424,7 +1434,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (MOVE_KEYS.includes(k) && !e.metaKey && !e.ctrlKey && !e.altKey) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
   if (e.key === 'n' || e.key === 'N') setNight(!nightTarget);
-  if (e.key === 'Escape') { if (current) location.hash = '#/'; list.classList.remove('on'); exploreBtn.classList.remove('on'); }
+  if ((e.key === 'f' || e.key === 'F') && !current && !e.metaKey && !e.ctrlKey) followNext();
+  if (e.key === 'Escape') { stopFollow(); if (current) location.hash = '#/'; list.classList.remove('on'); exploreBtn.classList.remove('on'); }
 });
 
 // ---------- camera flights and the loop ----------
@@ -1463,6 +1474,7 @@ function frame() {
     const az = (held.has('w') || held.has('arrowup') ? 1 : 0) - (held.has('s') || held.has('arrowdown') ? 1 : 0);
     const turn = (held.has('q') ? 1 : 0) - (held.has('e') ? 1 : 0);
     if (ax || az || turn) fly = null;
+    if (ax || az) stopFollow();
     const speed = camera.position.distanceTo(controls.target) * 0.32 * dt;
     const mv = f.multiplyScalar(az * speed).add(r.multiplyScalar(ax * speed));
     const nx = clamp(controls.target.x + mv.x, -H, H), nz = clamp(controls.target.z + mv.z, -H, H);
@@ -1470,6 +1482,7 @@ function frame() {
     controls.target.add(mv); camera.position.add(mv);
     if (turn) { const o = camera.position.clone().sub(controls.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn * dt * 1.2); camera.position.copy(controls.target).add(o); }
   }
+  updateFollow(dt);
   controls.update();
   ink.U.wash.value = 1 - night; ink.U.inkAmt.value = 1 - night * 0.5;
   ink.render();
@@ -1552,6 +1565,50 @@ ink.resize();
       for (const l of LANDMARKS) l.el.classList.toggle('dim', !on.has(l.cat));
     };
   }
+}
+// ---------- following a vehicle ----------
+const FOLLOW = [
+  ...vehicles.map(c => ({ obj: c.mesh, name: { car: 'a car', bus: 'an APSRTC bus', auto: 'an auto-rickshaw' }[c.type] })),
+  { obj: train.parts[0], name: 'the express train' }, { obj: train2.parts[0], name: 'the shuttle train' },
+  ...boats.map(b => ({ obj: b.m, name: 'a country boat' })), { obj: launch, name: 'the Papikondalu launch' }, { obj: airplane, name: 'the plane' },
+];
+let follow = null;
+const _fp = new THREE.Vector3(), followEl = document.getElementById('follow');
+function startFollow(f) {
+  fly = null; follow = { ...f, zoom: 1.6 };
+  document.getElementById('followName').textContent = f.name; followEl.classList.add('on');
+}
+function stopFollow() { follow = null; followEl.classList.remove('on'); }
+function followNext() {
+  if (follow) { const i = FOLLOW.findIndex(f => f.obj === follow.obj); startFollow(FOLLOW[(i + 1) % FOLLOW.length]); return; }
+  let best = null, bd = 1e9;            // start with the road vehicle nearest the middle of the view
+  for (const f of FOLLOW.slice(0, vehicles.length)) { const d = f.obj.position.distanceTo(controls.target); if (d < bd) { bd = d; best = f; } }
+  startFollow(best);
+}
+function updateFollow(dt) {
+  if (!follow) return;
+  if (current) { stopFollow(); return; }
+  follow.obj.getWorldPosition(_fp);
+  const d = _fp.sub(controls.target).multiplyScalar(1 - Math.exp(-dt * 6));
+  controls.target.add(d); camera.position.add(d);
+  if (follow.zoom > 0) {                 // ease in to a close chase distance, then leave the zoom to the user
+    follow.zoom -= dt;
+    const off = camera.position.clone().sub(controls.target), want = follow.obj === airplane ? 140 : 70;
+    off.setLength(off.length() + (want - off.length()) * (1 - Math.exp(-dt * 3))); camera.position.copy(controls.target).add(off);
+  }
+}
+document.getElementById('followStop').onclick = stopFollow;
+{                                        // click a vehicle to follow it (a click, not the end of a drag)
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || e.button !== 0) return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+    const objs = FOLLOW.map(f => f.obj).filter(o => o.visible), hit = ray.intersectObjects(objs, true)[0];
+    if (!hit) return;
+    let o = hit.object; while (o && !objs.includes(o)) o = o.parent;
+    const f = FOLLOW.find(x => x.obj === o); if (f) startFollow(f);
+  });
 }
 route();
 frame();
