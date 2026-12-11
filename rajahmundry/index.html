@@ -275,6 +275,13 @@ const LANDMARKS = [
     place: 'Madhurapudi · north-east of the town', timeline: [],
     why: 'It puts the Godavari, the delta and the Papikondalu cruise within easy reach of the rest of India.',
     facts: ['Its runway is about 3.2 km long.'], getting: 'By road: Pushkar Ghat 13 km, RTC Complex 14 km, Rajahmundry station 15 km.' },
+  { slug: 'korukonda', name: 'Korukonda', te: 'కోరుకొండ', cat: 'CULTURAL', tagline: 'A hilltop temple above the fields',
+    desc: ["A rocky hillock rises out of the flat farmland north of Rajahmundry, and on its summit sits the temple of Sri Lakshmi Narasimha Swamy. A long, whitewashed stairway climbs the bare rock face to it, with a red railing for the steep parts and small shrines along the way.", "Pilgrims climb in the cool of the morning or at dusk, stopping to catch their breath and look out over the fields, palm groves and the town in the distance. At the foot of the hill the temple chariot waits for the annual festival, when it is decorated and pulled through the village by huge crowds."],
+    intro: 'A village north of Rajahmundry known for the Sri Lakshmi Narasimha Swamy temple, perched on top of a rocky hill and reached by a long flight of steps.',
+    place: 'Korukonda · north of Rajahmundry, past the airport at Madhurapudi', timeline: [],
+    why: 'It is one of the best-loved pilgrim spots around Rajahmundry: a short trip out of town for a climb, a darshan and a wide view over the Godavari plains.',
+    facts: ['The climb is hundreds of steps up the bare rock, so go early in the morning or near sunset, and carry water.', 'The temple\'s yearly kalyanam and chariot festival (rathotsavam) draw large crowds from across the Godavari districts.', 'On the map it sits right beside the airport; in real life it is a little further north, past Madhurapudi.', 'Switch to night mode to see the lamps light the stairway up the hill.'],
+    getting: 'By road north from Rajahmundry towards Madhurapudi and the airport, then on to Korukonda village; buses run from the RTC Complex.' },
   { slug: 'dowleswaram-barrage', name: 'Dowleswaram Barrage', te: 'ధవళేశ్వరం ఆనకట్ట', cat: 'HERITAGE', tagline: 'The dam that fed the delta',
     desc: ["A long, low line of concrete piers and steel gates stretching across the Godavari, kilometres from bank to bank, with a road running along the top.", "Most of the year the river sits calm and wide behind it. In the monsoon, when the gates are lifted, the water thunders through in white sheets, and crowds gather along the road to watch the spray. It is the reason the delta below is green: the canals from here feed the rice fields and coconut groves of the Godavari districts."],
     intro: 'The Sir Arthur Cotton Barrage at Dowleswaram: a long line of piers and steel gates across the Godavari just below the town, where the river divides to form the delta. A road runs along the top.',
@@ -966,6 +973,76 @@ let airplane, beacon;
   NIGHT.hooks.push(lit => { pts.material.opacity = lit; });
   nightLight(tx, 14, tz, '#e8f0ff', 70, 90);
   place('airport', [tx, 30, tz], [[tx - 80, 70, tz + 70], [tx + 10, 4, tz]]);
+}
+// Korukonda: a rocky hillock beside the airport, with the Lakshmi Narasimha temple on top, a long stairway, and a chariot at the foot
+{
+  const k = new Kit(), cx = 198, cz = 74, R0 = 16, T = 34, RT = 7.5;
+  reserveRect(156, 40, 176, 108);
+  // a steep, round-shouldered hill like a heap of rice: radius falls as the square root of height, cut flat where the temple stands
+  const rAt = y => R0 * Math.sqrt(Math.max(0, 1 - y / T)), top = T * (1 - (RT / R0) ** 2);
+  { const prof = []; for (let i = 0; i <= 14; i++) { const y = top * i / 14; prof.push(new THREE.Vector2(rAt(y), y)); } prof.push(new THREE.Vector2(0, top));
+    const g = new THREE.LatheGeometry(prof, 16); g.translate(cx, 0, cz); k.push(g, '#5f8f45'); }
+  for (const [a, y, s] of [[0.7, 4, 1.6], [2.4, 11, 1.3], [4.2, 7, 1.5], [5.5, 17, 1.1]]) {   // a few rock outcrops through the trees
+    const r = rAt(y); k.cyl(s * 0.6, s, s * 1.2, '#a6956f', cx + Math.cos(a) * r, y + s * 0.4, cz + Math.sin(a) * r, 6);
+  }
+  const N = 48;                                                                              // the stairway up the west face, whitewashed, with a red rail
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N, y = top * t, x = cx - rAt(y) - 0.4;
+    k.box(rAt(top * i / N) - rAt(top * (i + 1) / N) + 0.25, y + 0.25, 3, '#f3ecdc', x, (y + 0.25) / 2, cz);
+    if (i % 3 === 0) for (const o of [-1.7, 1.7]) k.box(0.2, 1.1, 0.2, '#c0392b', x, y + 0.8, cz + o);
+  }
+  for (let i = 0; i < N; i += 3) {                                                            // the rail follows the curve of the hill
+    const y0 = top * (i + 0.5) / N, y1 = top * Math.min(N - 0.5, i + 3.5) / N;
+    for (const o of [-1.7, 1.7]) k.strip(cx - rAt(y0) - 0.4, y0 + 1.35, cz + o, cx - rAt(y1) - 0.4, y1 + 1.35, cz + o, 0.16, 0.16, '#c0392b');
+  }
+  // the temple on the summit: a walled court, the vimana in tiers, a gold flagstaff
+  const ty = top, tx = cx + 1.5;
+  k.box(12, 0.4, 11, '#efe6d2', tx, ty + 0.2, cz);
+  for (const [w, d, x, z] of [[12, 0.5, 0, -5.3], [12, 0.5, 0, 5.3], [0.5, 11, 5.8, 0]]) for (let i = 0; i < 6; i++) {
+    const along = w > d, u = -5 + i * 2;
+    k.box(along ? 2 : 0.5, 1.3, along ? 0.5 : 2, i % 2 ? '#c0392b' : '#fbf7ee', tx + x + (along ? u : 0), ty + 1.05, cz + z + (along ? 0 : u));
+  }
+  k.box(3.4, 2.2, 0.5, '#fbf7ee', tx - 5.8, ty + 1.5, cz - 3); k.box(3.4, 2.2, 0.5, '#fbf7ee', tx - 5.8, ty + 1.5, cz + 3);   // the gateway at the top of the steps
+  k.box(0.5, 0.6, 6.6, '#f2c14e', tx - 5.8, ty + 2.9, cz);
+  k.box(5, 3.4, 5, '#fbf7ee', tx + 1.5, ty + 2.1, cz);
+  for (let i = 0; i < 3; i++) k.box(3.8 - i * 1.1, 1.2, 3.8 - i * 1.1, i % 2 ? '#f2c14e' : '#fbf7ee', tx + 1.5, ty + 4.4 + i * 1.2, cz);
+  k.cone(0.7, 1.4, '#e0a92e', tx + 1.5, ty + 8.3, cz, 8);
+  k.cyl(0.16, 0.2, 6, '#e0a92e', tx - 2.5, ty + 3.4, cz, 6); k.box(0.9, 0.5, 0.9, '#e0a92e', tx - 2.5, ty + 6.5, cz);
+  k.box(1.2, 0.9, 0.04, '#d9822b', tx - 2.5, ty + 5.7, cz + 0.5);
+  for (const [x, z] of [[-3.5, 2.5], [-1, -3], [3.6, 3.2], [-3.8, -1.5]]) {                   // devotees in the court
+    k.box(0.45, 1, 0.45, pick(['#f5f1e6', '#d35400', '#c0392b', '#f2c94c']), tx + x, ty + 0.9, cz + z); k.box(0.34, 0.34, 0.34, '#5b3a22', tx + x, ty + 1.6, cz + z);
+  }
+  for (let i = 3; i < N; i += 7) { const y = top * i / N; k.box(0.45, 1, 0.45, pick(['#f2c94c', '#2e8b57', '#d6336c']), cx - rAt(y) - 0.4, y + 0.9, cz + (i % 2 ? 0.7 : -0.7)); }
+  // the foot: an arched entrance, a mandapam, the temple chariot (ratham), and a few houses
+  const fx = cx - R0 - 6;
+  for (const o of [-2.6, 2.6]) k.box(0.9, 5, 0.9, '#fbf7ee', fx, 2.5, cz + o);
+  k.box(1, 1, 7, '#c0392b', fx, 5.5, cz); k.box(1.1, 0.5, 4, '#f2c14e', fx, 6.25, cz);
+  k.box(7, 0.4, 6, '#d9cfba', fx - 1, 0.2, cz + 11);                                        // the mandapam
+  for (const [x, z] of [[-3.8, 8.6], [1.8, 8.6], [-3.8, 13.4], [1.8, 13.4]]) k.box(0.5, 3, 0.5, '#fbf7ee', fx + x, 1.9, cz + z);
+  k.box(7, 0.5, 6, '#b5523b', fx - 1, 3.6, cz + 11);
+  const rx = fx - 3, rz = cz - 12;                                                             // the ratham, waiting for the festival
+  k.box(4, 1.2, 4, '#7a4b2a', rx, 1.6, rz); k.box(3.4, 1.6, 3.4, '#8a5a3a', rx, 3, rz);
+  for (let i = 0; i < 4; i++) k.box(3 - i * 0.6, 0.9, 3 - i * 0.6, ['#c0392b', '#f2c14e', '#2e8b57', '#c0392b'][i], rx, 4.3 + i * 0.9, rz);
+  k.cone(0.5, 1.2, '#e0a92e', rx, 8.4, rz, 8);
+  for (const [x, z] of [[-1.8, -2.1], [1.8, -2.1], [-1.8, 2.1], [1.8, 2.1]]) { const g = new THREE.CylinderGeometry(1, 1, 0.4, 12); g.rotateX(Math.PI / 2); g.translate(rx + x, 1, rz + z); k.push(g, '#5b3a22'); }
+  for (const [x, z, c] of [[-14, 18, '#f4e3c2'], [-6, 22, '#cfe5bf'], [6, 21, '#f7cfd8'], [-16, -20, '#fbf3dc'], [10, -20, '#dcd3f0']]) {
+    k.box(5, 3, 4.5, c, cx + x, 1.5, cz + z); k.cone(4.2, 2.2, '#b5523b', cx + x, 4.1, cz + z);
+  }
+  people(k, fx - 4, cz, 6, 6); people(k, fx - 1, cz + 11, 4, 5);
+  k.build();
+  for (let i = 0; i < 150; i++) {                                                            // the whole hill wooded, leaving the stairway clear
+    const y = top * Math.pow(rand(), 0.8) * 0.97, a = rand() * Math.PI * 2;
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > Math.PI - 0.32) continue;
+    const r = rAt(y) - 0.5;
+    trees.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, s: 0.85 + rand() * 0.5, y: y - 0.4, c: pick(['#4f8a3e', '#5f9a48', '#3f7a36', '#6aa04c']) });
+  }
+  for (const [x, z] of [[-30, 20], [-26, 28], [-22, -26], [16, 28], [20, -24], [-34, 34]]) palms.push({ x: cx + x, z: cz + z, s: 0.95 });
+  for (const o of [-2.4, 2.4]) box(0.25, 3.4, 0.25, '#5b3a22', fx - 4, 1.7, cz - 6 + o);
+  sign(['KORUKONDA', 'కోరుకొండ'], '#fbf3dc', '#9a3412', 6, 2, fx - 4, 3.2, cz - 6, -Math.PI / 2);
+  nightLight(tx, ty + 6, cz, '#ffcf6b', 34, 40); nightLight(fx, 5, cz, '#ffb35c', 18, 24);
+  const glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, (_, i) => { const y = top * (i + 0.5) / 12; return new THREE.Vector3(cx - rAt(y) - 0.4, y + 1.6, cz + (i % 2 ? 1.8 : -1.8)); })), glowMat('#ffd27a', 4));
+  scene.add(glow); NIGHT.hooks.push(lit => { glow.material.opacity = lit; });
+  place('korukonda', [tx, ty + 16, cz], [[cx - 74, 40, cz + 40], [cx, 14, cz]]);
 }
 function makePlane() {
   const g = new THREE.Group();
