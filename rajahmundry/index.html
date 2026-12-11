@@ -142,7 +142,7 @@
 <div id="markers"></div>
 <button id="explore"><span class="dot"></span><span class="mono" style="font-size:13px">Explore the city</span><span class="car">⌃</span></button>
 <div id="legend"><div class="mono">MAP LEGEND</div></div>
-<div id="hint" class="mono">DRAG · ORBIT &nbsp;/&nbsp; SCROLL · ZOOM &nbsp;/&nbsp; RIGHT-DRAG · PAN &nbsp;/&nbsp; CLICK · LANDMARKS &nbsp;/&nbsp; N · NIGHT</div>
+<div id="hint" class="mono">DRAG · ORBIT &nbsp;/&nbsp; SCROLL · ZOOM &nbsp;/&nbsp; RIGHT-DRAG · PAN &nbsp;/&nbsp; WASD · MOVE &nbsp;/&nbsp; Q E · TURN &nbsp;/&nbsp; CLICK · LANDMARKS &nbsp;/&nbsp; N · NIGHT</div>
 <div id="list"><header><h2 class="serif">Explore the city</h2><span class="mono" id="count"></span></header><div class="grid"></div></div>
 <div id="page"></div>
 <button id="back" class="mono">← Back to city</button>
@@ -1416,7 +1416,13 @@ document.getElementById('aboutBtn').onclick = () => { document.getElementById('a
 document.getElementById('aboutClose').onclick = () => document.getElementById('about').classList.remove('on');
 const zoom = f => { const d = camera.position.clone().sub(controls.target).multiplyScalar(f); d.setLength(clamp(d.length(), controls.minDistance, controls.maxDistance)); flyTo(controls.target.clone().add(d), controls.target.clone()); };
 document.getElementById('zin').onclick = () => zoom(0.7); document.getElementById('zout').onclick = () => zoom(1.4);
+const held = new Set();
+const MOVE_KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+addEventListener('keyup', e => held.delete(e.key.toLowerCase()));
+addEventListener('blur', () => held.clear());
 addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (MOVE_KEYS.includes(k) && !e.metaKey && !e.ctrlKey && !e.altKey) { held.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
   if (e.key === 'n' || e.key === 'N') setNight(!nightTarget);
   if (e.key === 'Escape') { if (current) location.hash = '#/'; list.classList.remove('on'); exploreBtn.classList.remove('on'); }
 });
@@ -1450,6 +1456,19 @@ function frame() {
     if (fly.t >= 1) fly = null;
   } else if (current) {                                    // a slow turn around the landmark while its page is open
     tmp.copy(camera.position).sub(controls.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, dt * 0.05); camera.position.copy(controls.target).add(tmp);
+  }
+  if (held.size && !current) {
+    const f = tmp.copy(controls.target).sub(camera.position).setY(0).normalize(), r = new THREE.Vector3(-f.z, 0, f.x);
+    const ax = (held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0);
+    const az = (held.has('w') || held.has('arrowup') ? 1 : 0) - (held.has('s') || held.has('arrowdown') ? 1 : 0);
+    const turn = (held.has('q') ? 1 : 0) - (held.has('e') ? 1 : 0);
+    if (ax || az || turn) fly = null;
+    const speed = camera.position.distanceTo(controls.target) * 0.32 * dt;
+    const mv = f.multiplyScalar(az * speed).add(r.multiplyScalar(ax * speed));
+    const nx = clamp(controls.target.x + mv.x, -H, H), nz = clamp(controls.target.z + mv.z, -H, H);
+    mv.set(nx - controls.target.x, 0, nz - controls.target.z);
+    controls.target.add(mv); camera.position.add(mv);
+    if (turn) { const o = camera.position.clone().sub(controls.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn * dt * 1.2); camera.position.copy(controls.target).add(o); }
   }
   controls.update();
   ink.U.wash.value = 1 - night; ink.U.inkAmt.value = 1 - night * 0.5;
