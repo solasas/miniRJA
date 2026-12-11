@@ -121,6 +121,33 @@
   #follow button:hover { background: rgba(255,255,255,0.25); }
   @keyframes pulse { 50% { opacity: 0.3; } }
   body.paged #follow { display: none; }
+  #journey { position: fixed; top: 190px; right: 18px; width: 270px; max-height: calc(100vh - 300px); overflow: auto; display: none; background: rgba(251,248,240,0.95);
+    border-radius: 16px; box-shadow: 0 8px 26px rgba(0,0,0,0.14); padding: 16px 16px 12px; z-index: 3; }
+  #journey.on { display: block; }
+  #journey .mono { font-size: 10.5px; letter-spacing: 2.2px; color: var(--muted); }
+  #journey .veh { font-size: 14px; margin: 4px 0 12px; }
+  #journey .stats { display: flex; gap: 8px; margin-bottom: 14px; }
+  #journey .stats div { flex: 1; background: #efe8d8; border-radius: 10px; padding: 8px 10px; }
+  #journey .stats b { display: block; font: 600 17px ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  #journey .now { border-radius: 12px; padding: 12px; margin: 6px 0 14px; background: #fff; border-left: 4px solid var(--cc, #c9bfa8); cursor: default; transition: background 0.3s; }
+  #journey .now.lm { cursor: pointer; }
+  #journey .now.lm:hover { background: #f6efe0; }
+  #journey .now .nm { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 19px; line-height: 1.15; }
+  #journey .now .te { color: var(--accent); font-size: 13px; margin-top: 2px; }
+  #journey .now .tg { font-size: 12.5px; color: var(--muted); margin-top: 6px; font-style: italic; }
+  #journey .now .cat { margin-top: 8px; }
+  #journey ol { list-style: none; padding: 0; margin: 6px 0 0; }
+  #journey li { display: flex; align-items: center; gap: 9px; padding: 6px 4px; border-radius: 8px; font-size: 13.5px; cursor: pointer; }
+  #journey li:hover { background: #ece5d4; }
+  #journey li i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  #journey li span { margin-left: auto; font: 500 10.5px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+  #journey .empty { font-size: 12.5px; color: var(--muted); padding: 4px 0; }
+  body.paged #journey { display: none; }
+  body.night #journey { background: rgba(28,38,56,0.95); color: #e9e3d2; }
+  body.night #journey .stats div { background: #26334a; }
+  body.night #journey .now { background: #1f2a3e; }
+  body.night #journey li:hover, body.night #journey .now.lm:hover { background: #26334a; }
+  @media (max-width: 700px) { #journey { display: none !important; } }
   .mk.dim { opacity: 0.18; pointer-events: none; }
   body.paged #legend, body.paged #hint { display: none; }
   body.night #legend { background: rgba(28,38,56,0.92); }
@@ -151,6 +178,10 @@
 <div id="markers"></div>
 <button id="explore"><span class="dot"></span><span class="mono" style="font-size:13px">Explore the city</span><span class="car">⌃</span></button>
 <div id="follow"><span class="dot"></span><span>Following <b id="followName"></b></span><span class="keys">F · NEXT &nbsp; ESC · STOP</span><button id="followStop" title="Stop following">✕</button></div>
+<div id="journey"><div class="mono">ON THE ROAD</div><div class="veh" id="jVeh"></div>
+  <div class="stats"><div><span class="mono">SPEED</span><b id="jSpeed">0</b><span class="mono">KM/H</span></div><div><span class="mono">TRAVELLED</span><b id="jDist">0.0</b><span class="mono">KM</span></div></div>
+  <div class="mono">NOW PASSING</div><div class="now" id="jNow"></div>
+  <div class="mono">PASSED ON THIS TRIP</div><ol id="jPassed"></ol></div>
 <div id="legend"><div class="mono">MAP LEGEND</div></div>
 <div id="hint" class="mono">DRAG · ORBIT &nbsp;/&nbsp; SCROLL · ZOOM &nbsp;/&nbsp; RIGHT-DRAG · PAN &nbsp;/&nbsp; WASD · MOVE &nbsp;/&nbsp; Q E · TURN &nbsp;/&nbsp; F · FOLLOW &nbsp;/&nbsp; CLICK · LANDMARKS &nbsp;/&nbsp; N · NIGHT</div>
 <div id="list"><header><h2 class="serif">Explore the city</h2><span class="mono" id="count"></span></header><div class="grid"></div></div>
@@ -1735,10 +1766,62 @@ const FOLLOW = [
 let follow = null;
 const _fp = new THREE.Vector3(), followEl = document.getElementById('follow');
 function startFollow(f) {
-  fly = null; follow = { ...f, zoom: 1.6 };
+  fly = null; follow = { ...f, zoom: 1.6, near: null, passed: [], dist: 0, speed: 0, last: f.obj.getWorldPosition(new THREE.Vector3()), tick: 0, nowKey: '' };
   document.getElementById('followName').textContent = f.name; followEl.classList.add('on');
+  document.getElementById('jVeh').textContent = 'Following ' + f.name; journeyEl.classList.add('on'); renderPassed();
 }
-function stopFollow() { follow = null; followEl.classList.remove('on'); }
+function stopFollow() { follow = null; followEl.classList.remove('on'); journeyEl.classList.remove('on'); }
+// the journey panel: the landmark being passed (or the stretch of country), speed and distance, and the places passed so far
+const journeyEl = document.getElementById('journey'), jNow = document.getElementById('jNow'), jPassed = document.getElementById('jPassed');
+const NEAR_IN = 42, NEAR_OUT = 56;                       // enter and leave distances, so a landmark doesn't flicker at the edge
+function areaAt(x, z) {
+  if (isWater(x, z)) return ['Crossing the Godavari', 'The widest river in South India, between the town and Kovvur'];
+  if (z < -150) return ['Eastern Ghats', 'Forested hills climbing towards Papikondalu and Maredumilli'];
+  if (z > 156) return ['Konaseema', 'Coconut groves, canals and paddy fields in the Godavari delta'];
+  if (x < -200) return ['Kovvur side', 'The west bank of the Godavari, across the bridges'];
+  if (x > 174) return ['Out by the airport', 'Open country towards Madhurapudi'];
+  return ['Rajahmundry town', 'The streets of the east bank, between the river and the hills'];
+}
+function renderNow(p) {
+  const l = follow.near, key = l ? l.slug : areaAt(p.x, p.z)[0];
+  if (key === follow.nowKey) return; follow.nowKey = key;
+  jNow.replaceChildren(); jNow.classList.toggle('lm', !!l);
+  if (l) {
+    jNow.style.setProperty('--cc', `var(${CATS[l.cat]})`);
+    const c = el('div', 'cat mono', l.cat); c.style.setProperty('--cc', `var(${CATS[l.cat]})`);
+    jNow.append(el('div', 'nm', l.name), el('div', 'te', l.te), el('div', 'tg', l.tagline), c);
+    jNow.onclick = () => { location.hash = '#/landmark/' + l.slug; };
+  } else {
+    const [a, b] = areaAt(p.x, p.z); jNow.style.removeProperty('--cc'); jNow.onclick = null;
+    jNow.append(el('div', 'nm', a), el('div', 'tg', b));
+  }
+}
+function renderPassed() {
+  jPassed.replaceChildren();
+  if (!follow || !follow.passed.length) { jPassed.appendChild(el('div', 'empty', 'Nothing yet: keep watching.')); return; }
+  const now = clock.elapsedTime;
+  for (const { l, t } of follow.passed) {
+    const li = el('li'), dot = el('i'), ago = now - t;
+    dot.style.background = `var(${CATS[l.cat]})`;
+    li.append(dot, l.name, el('span', null, ago < 20 ? 'just now' : ago < 60 ? `${Math.round(ago)} s ago` : `${Math.floor(ago / 60)} min ago`));
+    li.onclick = () => { location.hash = '#/landmark/' + l.slug; }; jPassed.appendChild(li);
+  }
+}
+function updateJourney(dt, p) {
+  const step = p.distanceTo(follow.last); follow.last.copy(p);
+  if (step < 30) { follow.dist += step; follow.speed += (step / Math.max(dt, 1e-3) - follow.speed) * (1 - Math.exp(-dt * 3)); }   // a jump is a respawn, not travel
+  follow.tick -= dt; if (follow.tick > 0) return; follow.tick = 0.25;
+  let best = null, bd = 1e9;
+  for (const l of LANDMARKS) { const d = Math.hypot(l.marker.x - p.x, l.marker.z - p.z); if (d < bd) { bd = d; best = l; } }
+  const near = follow.near && Math.hypot(follow.near.marker.x - p.x, follow.near.marker.z - p.z) < NEAR_OUT ? (bd < NEAR_IN && best !== follow.near && bd < Math.hypot(follow.near.marker.x - p.x, follow.near.marker.z - p.z) - 8 ? best : follow.near) : (bd < NEAR_IN ? best : null);
+  if (near !== follow.near) {
+    if (follow.near) { follow.passed = follow.passed.filter(x => x.l !== follow.near); follow.passed.unshift({ l: follow.near, t: clock.elapsedTime }); follow.passed.length = Math.min(follow.passed.length, 8); }
+    follow.near = near;
+  }
+  renderNow(p); renderPassed();
+  document.getElementById('jSpeed').textContent = Math.round(follow.speed * 3.6);
+  document.getElementById('jDist').textContent = (follow.dist / 1000).toFixed(2);
+}
 function followNext() {
   if (follow) { const i = FOLLOW.findIndex(f => f.obj === follow.obj); startFollow(FOLLOW[(i + 1) % FOLLOW.length]); return; }
   let best = null, bd = 1e9;            // start with the road vehicle nearest the middle of the view
@@ -1749,6 +1832,7 @@ function updateFollow(dt) {
   if (!follow) return;
   if (current) { stopFollow(); return; }
   follow.obj.getWorldPosition(_fp);
+  updateJourney(dt, _fp.clone());
   const d = _fp.sub(controls.target).multiplyScalar(1 - Math.exp(-dt * 6));
   controls.target.add(d); camera.position.add(d);
   if (follow.zoom > 0) {                 // ease in to a close chase distance, then leave the zoom to the user
